@@ -124,12 +124,12 @@ def is_mysql_available(config):
         return False
 
 
-# MySQL es la base principal. SQLite se usa únicamente como respaldo si
-# el servidor MySQL no está disponible o las credenciales son inválidas.
-USE_MYSQL = is_mysql_available(MYSQL_CONFIG)
+# Base principal obligatoria: los Pokémon y usuarios deben guardarse en MySQL.
+# SQLite permanece disponible como respaldo técnico separado.
+USE_MYSQL = True
 
 DATABASES = {
-    'default': MYSQL_CONFIG if USE_MYSQL else SQLITE_CONFIG,
+    'default': MYSQL_CONFIG,
     'mysql_primary': MYSQL_CONFIG,
     'sqlite_backup': SQLITE_CONFIG,
 }

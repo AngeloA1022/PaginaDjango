@@ -75,6 +75,18 @@ class DatabaseErrorMiddleware:
 
         if request.path == '/pokemonAdd/':
             form = PokemonForm(request.POST or None, request.FILES or None)
+            if request.method == 'POST' and form.is_valid():
+                pokemon = form.save(commit=False)
+                guardar_datos_offline('crear', {
+                    'Nombre': pokemon.Nombre,
+                    'Tipo': pokemon.Tipo,
+                    'Descripcion': pokemon.Descripcion,
+                    'Imagen': getattr(pokemon, 'Imagen', '') or '',
+                })
+                messages.success(request, 'Tus datos fueron guardados correctamente en modo pendiente. Se sincronizarán cuando vuelva la base de datos.')
+            else:
+                messages.warning(request, 'La base de datos no está disponible. Corrige o conserva los datos del formulario.')
+
             return render(request, 'Pokemon/pokemonAdd.html', {
                 'form': form,
                 'accion': 'Agregar Pokémon',
@@ -90,6 +102,17 @@ class DatabaseErrorMiddleware:
             datos = next((item for item in obtener_catalogo_offline() if item.get('id') == pokemon_id), None)
             pokemon = SimpleNamespace(**(datos or {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}))
             form = PokemonForm(request.POST or None, request.FILES or None, instance=pokemon)
+
+            if request.method == 'POST' and form.is_valid():
+                pokemon_editado = form.save(commit=False)
+                guardar_datos_offline('editar', {
+                    'Nombre': pokemon_editado.Nombre,
+                    'Tipo': pokemon_editado.Tipo,
+                    'Descripcion': pokemon_editado.Descripcion,
+                    'Imagen': getattr(pokemon_editado, 'Imagen', '') or getattr(pokemon, 'Imagen', '') or '',
+                }, pokemon_id)
+                messages.success(request, 'Los cambios fueron guardados correctamente en modo pendiente. Se sincronizarán cuando vuelva la base de datos.')
+
             return render(request, 'Pokemon/pokemonEdit.html', {
                 'form': form,
                 'pokemon': pokemon,
@@ -100,6 +123,16 @@ class DatabaseErrorMiddleware:
             pokemon_id = int(request.path.rstrip('/').split('/')[-1])
             datos = next((item for item in obtener_catalogo_offline() if item.get('id') == pokemon_id), None)
             pokemon = SimpleNamespace(**(datos or {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}))
+
+            if request.method == 'POST':
+                guardar_datos_offline('eliminar', {
+                    'Nombre': getattr(pokemon, 'Nombre', ''),
+                    'Tipo': getattr(pokemon, 'Tipo', ''),
+                    'Descripcion': getattr(pokemon, 'Descripcion', ''),
+                    'Imagen': getattr(pokemon, 'Imagen', '') or '',
+                }, pokemon_id)
+                messages.success(request, 'La eliminación fue guardada correctamente en modo pendiente. Se sincronizará cuando vuelva la base de datos.')
+
             return render(request, 'Pokemon/pokemonDel.html', {
                 'pokemon': pokemon,
                 'base_de_datos_disponible': False,
