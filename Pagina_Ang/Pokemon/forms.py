@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+from django.db import DatabaseError, InterfaceError, OperationalError
 
 from .models import Pokemon
 
@@ -51,8 +52,12 @@ class RegistroUsuarioForm(UserCreationForm):
 
     def clean_email(self):
         email = self.cleaned_data.get('email')
-        if User.objects.filter(email=email).exists():
-            raise forms.ValidationError('Este correo ya está registrado.')
+        try:
+            if User.objects.filter(email=email).exists():
+                raise forms.ValidationError('Este correo ya está registrado.')
+        except (DatabaseError, InterfaceError, OperationalError):
+            # El formulario permanece utilizable; el guardado se manejará offline si corresponde.
+            return email
         return email
 
     def save(self, commit=True):

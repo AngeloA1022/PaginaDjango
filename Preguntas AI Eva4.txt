@@ -51,3 +51,13 @@ lo unico que pasa cuando no esta disponible la base de datos sale la pantalla de
 
 Me dice esto pero si ahi en datos_offline
 No hay registros offline o la base de datos sigue sin estar disponible.
+
+necesito que me ayudes a ahcer esto ya que me lo solitaron
+
+• Ejercicio 3 – Operaciones CRUD RESTful (Criterio 3.1.4):
+o Codifique las Vistas (views.py) usando ModelViewSet para manejar el CRUD (Crear, Leer, Actualizar, Borrar) convencional de sus entidades.
+o Configure urls.py mapeando las rutas.
+o Requisito IA: Utilice una IA para optimizar la lógica de su Desafío Offline (inserción masiva). Documente el prompt en su Anexo.
+
+y se creo un archivo llamado Anexo Ejercicio 3 IA
+

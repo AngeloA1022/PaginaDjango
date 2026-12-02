@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from Pokemon.forms import PokemonForm, RegistroUsuarioForm
 from Pokemon.models import Pokemon
-from django.db import DatabaseError, OperationalError
+from django.db import DatabaseError, InterfaceError, OperationalError
 from Pagina_Ang.datos_offline import guardar_datos_offline, sincronizar_datos_offline
 
 # Create your views here.
@@ -28,35 +28,46 @@ def puede_gestionar_pokemon(user):
 
 
 def normalizar_imagenes():
-    for pokemon in Pokemon.objects.all():
-        if not pokemon.Imagen:
-            continue
+    try:
+        pokemones = list(Pokemon.objects.all())
+        for pokemon in pokemones:
+            if not pokemon.Imagen:
+                continue
 
-        valor = pokemon.Imagen.strip().replace('\\', '/')
-        nombre = os.path.basename(valor)
+            valor = pokemon.Imagen.strip().replace('\\', '/')
+            nombre = os.path.basename(valor)
 
-        static_path = os.path.join(settings.BASE_DIR, 'static', 'images', nombre)
-        media_path = os.path.join(settings.MEDIA_ROOT, 'images', nombre)
-        media_root_path = os.path.join(settings.MEDIA_ROOT, nombre)
+            static_path = os.path.join(settings.BASE_DIR, 'static', 'images', nombre)
+            media_path = os.path.join(settings.MEDIA_ROOT, 'images', nombre)
+            media_root_path = os.path.join(settings.MEDIA_ROOT, nombre)
 
-        if os.path.exists(static_path):
-            pokemon.Imagen = nombre
-            pokemon.save(update_fields=['Imagen'])
-        elif os.path.exists(media_path):
-            pokemon.Imagen = f"images/{nombre}"
-            pokemon.save(update_fields=['Imagen'])
-        elif os.path.exists(media_root_path):
-            pokemon.Imagen = nombre
-            pokemon.save(update_fields=['Imagen'])
+            if os.path.exists(static_path):
+                pokemon.Imagen = nombre
+                pokemon.save(update_fields=['Imagen'])
+            elif os.path.exists(media_path):
+                pokemon.Imagen = f"images/{nombre}"
+                pokemon.save(update_fields=['Imagen'])
+            elif os.path.exists(media_root_path):
+                pokemon.Imagen = nombre
+                pokemon.save(update_fields=['Imagen'])
+    except (DatabaseError, InterfaceError, OperationalError):
+        return
 
 
 def inicio(request):
-    normalizar_imagenes()
-    pokemon_list = Pokemon.objects.all()
+    try:
+        normalizar_imagenes()
+        pokemon_list = Pokemon.objects.all()
+        base_de_datos_disponible = True
+    except (DatabaseError, InterfaceError, OperationalError):
+        pokemon_list = []
+        base_de_datos_disponible = False
+
     data = {
         'pokemon': pokemon_list,
         'login_form': AuthenticationForm(),
         'registro_form': RegistroUsuarioForm(),
+        'base_de_datos_disponible': base_de_datos_disponible,
     }
     return render(request, 'Pokemon/inicio.html', data)
 
@@ -64,25 +75,47 @@ def inicio(request):
 def registro(request):
     if request.method == 'POST':
         form = RegistroUsuarioForm(request.POST)
-        if form.is_valid():
-            user = form.save()
-            auth_login(request, user)
-            messages.success(request, 'Usuario registrado correctamente.')
-            return redirect('inicio')
+        if getattr(request, '_database_available', True) is False:
+            guardar_datos_offline('error_base_de_datos', {
+                'username': request.POST.get('username', ''),
+                'email': request.POST.get('email', ''),
+                'password1': request.POST.get('password1', ''),
+            })
+            messages.warning(request, 'La base de datos no está disponible. El formulario se conservó y los datos quedaron pendientes.')
+        else:
+            try:
+                if form.is_valid():
+                    user = form.save()
+                    auth_login(request, user)
+                    messages.success(request, 'Usuario registrado correctamente.')
+                    return redirect('inicio')
+            except (DatabaseError, InterfaceError, OperationalError):
+                guardar_datos_offline('error_base_de_datos', {
+                    'username': request.POST.get('username', ''),
+                    'email': request.POST.get('email', ''),
+                    'password1': request.POST.get('password1', ''),
+                })
+                form.add_error(None, 'La base de datos no está disponible. Intenta nuevamente al restablecerse.')
     else:
         form = RegistroUsuarioForm()
-    return render(request, 'registration/registro.html', {'form': form})
+    return render(request, 'registration/registro.html', {'form': form, 'base_de_datos_disponible': getattr(request, '_database_available', True)})
 
 
 def login_view(request):
     if request.method == 'POST':
         form = AuthenticationForm(request, data=request.POST)
-        if form.is_valid():
-            auth_login(request, form.get_user())
-            return redirect('inicio')
+        if getattr(request, '_database_available', True) is False:
+            form.add_error(None, 'La base de datos no está disponible. El formulario permanece activo.')
+        else:
+            try:
+                if form.is_valid():
+                    auth_login(request, form.get_user())
+                    return redirect('inicio')
+            except (DatabaseError, InterfaceError, OperationalError):
+                form.add_error(None, 'No se pudo consultar la base de datos. Intenta nuevamente.')
     else:
         form = AuthenticationForm()
-    return render(request, 'registration/login.html', {'form': form})
+    return render(request, 'registration/login.html', {'form': form, 'base_de_datos_disponible': getattr(request, '_database_available', True)})
 
 
 @require_POST
@@ -223,10 +256,16 @@ def sincronizar_datos(request):
 
 
 def todos_pokemon(request):
-    normalizar_imagenes()
-    pokemones = Pokemon.objects.all()
+    try:
+        normalizar_imagenes()
+        pokemones = Pokemon.objects.all()
+        base_de_datos_disponible = True
+    except (DatabaseError, InterfaceError, OperationalError):
+        pokemones = []
+        base_de_datos_disponible = False
 
     data = {
-        'pokemones': pokemones
+        'pokemones': pokemones,
+        'base_de_datos_disponible': base_de_datos_disponible,
     }
     return render(request, 'Pokemon/pokemon.html', data)
