@@ -1,6 +1,16 @@
 [
     {
-        "fecha": "2026-12-02T15:20:32",
+        "fecha": "2026-12-02T15:34:59",
+        "operacion": "error_base_de_datos",
+        "pokemon_id": null,
+        "datos": {
+            "username": "Vic",
+            "email": "Victor@inacap.cl",
+            "password1": "123456789"
+        }
+    },
+    {
+        "fecha": "2026-12-02T15:37:56",
         "operacion": "catalogo",
         "pokemon_id": null,
         "datos": [
