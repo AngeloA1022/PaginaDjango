@@ -55,6 +55,7 @@ CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
 CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 MIDDLEWARE = [
+    'Pagina_Ang.middleware.DatabaseErrorMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -62,7 +63,6 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'Pagina_Ang.middleware.DatabaseErrorMiddleware',
 ]
 
 ROOT_URLCONF = 'Pagina_Ang.urls'
@@ -107,15 +107,24 @@ SQLITE_CONFIG = {
 }
 
 
-def is_mysql_available(host):
+def is_mysql_available(config):
     try:
-        with socket.create_connection((host, 3306), timeout=1):
-            return True
-    except OSError:
+        import MySQLdb
+        connection = MySQLdb.connect(
+            host=config['HOST'],
+            port=int(config['PORT']),
+            user=config['USER'],
+            passwd=config['PASSWORD'],
+            db=config['NAME'],
+            connect_timeout=1,
+        )
+        connection.close()
+        return True
+    except Exception:
         return False
 
 
-USE_MYSQL = is_mysql_available('localhost')
+USE_MYSQL = is_mysql_available(MYSQL_CONFIG)
 
 DATABASES = {
     'default': MYSQL_CONFIG if USE_MYSQL else SQLITE_CONFIG,

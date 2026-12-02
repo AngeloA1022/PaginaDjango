@@ -21,6 +21,12 @@
                 </div>
             {% endif %}
 
+            {% if base_de_datos_disponible == False %}
+            <div class="alert alert-warning" role="alert">
+                Sin conexión a la base de datos. Los datos ingresados permanecen en el formulario.
+            </div>
+            {% endif %}
+
             <form method="post">
                 {% csrf_token %}
                 {{ form|crispy }}

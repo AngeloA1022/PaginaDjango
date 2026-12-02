@@ -55,6 +55,13 @@
 </nav>
 
     <div class="container-fluid">
+        {% if base_de_datos_disponible == False %}
+        <div class="container mt-3">
+            <div class="alert alert-warning text-center" role="alert">
+                Sin conexión a la base de datos. Esta página y sus datos locales permanecen disponibles.
+            </div>
+        </div>
+        {% endif %}
         <main>
             {% block content %}{% endblock %}
         </main>

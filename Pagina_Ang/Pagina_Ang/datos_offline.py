@@ -11,6 +11,76 @@ if not ARCHIVO_DATOS_OFFLINE.exists():
         json.dump([], archivo)
 
 
+def leer_registros_offline():
+    if not ARCHIVO_DATOS_OFFLINE.exists():
+        return []
+    try:
+        with open(ARCHIVO_DATOS_OFFLINE, "r", encoding="utf-8") as archivo:
+            registros = json.load(archivo)
+        return registros if isinstance(registros, list) else []
+    except (json.JSONDecodeError, OSError):
+        return []
+
+
+def guardar_catalogo_offline(pokemones):
+    registros = leer_registros_offline()
+    registros = [registro for registro in registros if registro.get("operacion") != "catalogo"]
+    catalogo = []
+    for pokemon in pokemones:
+        catalogo.append({
+            "id": getattr(pokemon, "id", None),
+            "Nombre": getattr(pokemon, "Nombre", ""),
+            "Tipo": getattr(pokemon, "Tipo", "") or "",
+            "Descripcion": getattr(pokemon, "Descripcion", ""),
+            "Imagen": getattr(pokemon, "Imagen", "") or "",
+        })
+    registros.append({
+        "fecha": datetime.now().isoformat(timespec="seconds"),
+        "operacion": "catalogo",
+        "pokemon_id": None,
+        "datos": catalogo,
+    })
+    with open(ARCHIVO_DATOS_OFFLINE, "w", encoding="utf-8") as archivo:
+        json.dump(registros, archivo, ensure_ascii=False, indent=4)
+
+
+def obtener_catalogo_offline():
+    registros = leer_registros_offline()
+    catalogo = []
+    indice_catalogo = -1
+
+    for indice in range(len(registros) - 1, -1, -1):
+        registro = registros[indice]
+        if registro.get("operacion") == "catalogo":
+            datos_catalogo = registro.get("datos")
+            if isinstance(datos_catalogo, list):
+                catalogo = [dict(item) for item in datos_catalogo]
+                indice_catalogo = indice
+                break
+
+    inicio_pendientes = indice_catalogo + 1 if indice_catalogo >= 0 else 0
+    for registro in registros[inicio_pendientes:]:
+        operacion = registro.get("operacion")
+        datos = registro.get("datos") or {}
+        pokemon_id = registro.get("pokemon_id")
+        if operacion == "crear" and isinstance(datos, dict):
+            nuevo_id = max([item.get("id") or 0 for item in catalogo] or [0]) + 1
+            catalogo.append({
+                "id": nuevo_id,
+                "Nombre": datos.get("Nombre", ""),
+                "Tipo": datos.get("Tipo", "") or "",
+                "Descripcion": datos.get("Descripcion", ""),
+                "Imagen": datos.get("Imagen", "") or "",
+            })
+        elif operacion == "editar" and isinstance(datos, dict):
+            for item in catalogo:
+                if item.get("id") == pokemon_id:
+                    item.update(datos)
+        elif operacion == "eliminar":
+            catalogo = [item for item in catalogo if item.get("id") != pokemon_id]
+    return catalogo
+
+
 def guardar_datos_offline(operacion, datos=None, pokemon_id=None):
     datos = datos or {}
 

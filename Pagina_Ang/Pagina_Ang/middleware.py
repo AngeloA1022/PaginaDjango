@@ -2,9 +2,10 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import AnonymousUser
 from django.db import DatabaseError, InterfaceError, OperationalError, connections
 from django.shortcuts import render
+from types import SimpleNamespace
 
-from Pagina_Ang.datos_offline import guardar_datos_offline
-from Pokemon.forms import RegistroUsuarioForm
+from Pagina_Ang.datos_offline import guardar_datos_offline, obtener_catalogo_offline
+from Pokemon.forms import PokemonForm, RegistroUsuarioForm
 
 
 class DatabaseErrorMiddleware:
@@ -26,22 +27,74 @@ class DatabaseErrorMiddleware:
             return None
 
         request._database_available = False
+        request.user = AnonymousUser()
 
         if request.path == '/login/':
             form = AuthenticationForm(request, data=request.POST or None)
-            return render(request, 'registration/login.html', {'form': form, 'base_de_datos_disponible': False}, status=503)
+            form.add_error(None, 'La base de datos no está disponible. Los datos ingresados se conservaron.')
+            return render(request, 'registration/login.html', {
+                'form': form,
+                'base_de_datos_disponible': False,
+            })
 
         if request.path == '/registro/':
             form = RegistroUsuarioForm(request.POST or None)
-            return render(request, 'registration/registro.html', {'form': form, 'base_de_datos_disponible': False}, status=503)
-
-        if request.path == '/' or request.path.startswith('/pokemon'):
-            return render(request, 'Pokemon/inicio.html', {
-                'pokemon': [],
-                'login_form': AuthenticationForm(),
-                'registro_form': RegistroUsuarioForm(),
+            form.add_error(None, 'La base de datos no está disponible. Los datos del formulario se conservaron.')
+            datos = {
+                'username': request.POST.get('username', ''),
+                'email': request.POST.get('email', ''),
+            }
+            guardar_datos_offline('error_base_de_datos', datos)
+            return render(request, 'registration/registro.html', {
+                'form': form,
                 'base_de_datos_disponible': False,
-            }, status=503)
+            })
+
+        if request.path == '/':
+            return render(request, 'Pokemon/inicio.html', {
+                'pokemon': obtener_catalogo_offline(),
+                'login_form': AuthenticationForm(request, data=request.POST if request.method == 'POST' else None),
+                'registro_form': RegistroUsuarioForm(request.POST if request.method == 'POST' else None),
+                'base_de_datos_disponible': False,
+            })
+
+        if request.path == '/pokemones/' or request.path == '/pokemon/':
+            return render(request, 'Pokemon/pokemon.html', {
+                'pokemones': obtener_catalogo_offline(),
+                'base_de_datos_disponible': False,
+            })
+
+        if request.path == '/pokemonAdd/':
+            form = PokemonForm(request.POST or None, request.FILES or None)
+            return render(request, 'Pokemon/pokemonAdd.html', {
+                'form': form,
+                'accion': 'Agregar Pokémon',
+                'boton': 'Guardar',
+                'base_de_datos_disponible': False,
+            })
+
+        if request.path == '/inicioadmin/':
+            return render(request, 'Pokemon/inicioadmin.html', {'base_de_datos_disponible': False})
+
+        if request.path.startswith('/pokemonEdit/') or request.path.startswith('/pokemonEditado/'):
+            pokemon_id = int(request.path.rstrip('/').split('/')[-1])
+            datos = next((item for item in obtener_catalogo_offline() if item.get('id') == pokemon_id), None)
+            pokemon = SimpleNamespace(**(datos or {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}))
+            form = PokemonForm(request.POST or None, request.FILES or None, instance=pokemon)
+            return render(request, 'Pokemon/pokemonEdit.html', {
+                'form': form,
+                'pokemon': pokemon,
+                'base_de_datos_disponible': False,
+            })
+
+        if request.path.startswith('/pokemonDel/'):
+            pokemon_id = int(request.path.rstrip('/').split('/')[-1])
+            datos = next((item for item in obtener_catalogo_offline() if item.get('id') == pokemon_id), None)
+            pokemon = SimpleNamespace(**(datos or {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}))
+            return render(request, 'Pokemon/pokemonDel.html', {
+                'pokemon': pokemon,
+                'base_de_datos_disponible': False,
+            })
 
         datos = request.POST.dict() if request.method == 'POST' else {}
         for campo in ('password', 'password1', 'password2', 'csrfmiddlewaretoken'):

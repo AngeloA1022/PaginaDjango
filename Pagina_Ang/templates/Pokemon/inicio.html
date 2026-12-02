@@ -132,6 +132,14 @@
         </div>
     </section>
 
+    {% if not base_de_datos_disponible %}
+    <div class="container mt-3">
+        <div class="alert alert-warning text-center" role="alert">
+            La base de datos no está disponible. La página y los formularios permanecen utilizables.
+        </div>
+    </div>
+    {% endif %}
+
 </main>
 
 <footer id="footer" class="footer">

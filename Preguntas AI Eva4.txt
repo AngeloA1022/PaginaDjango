@@ -61,3 +61,4 @@ o Requisito IA: Utilice una IA para optimizar la lógica de su Desafío Offline 
 
 y se creo un archivo llamado Anexo Ejercicio 3 IA
 
+necesito que la pagina inicial se mantenga aunque no tenga la conexion a base de datos, tambien debe mantener los formularios
