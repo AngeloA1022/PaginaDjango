@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import AnonymousUser
 from django.db import DatabaseError, InterfaceError, OperationalError, connections
@@ -43,8 +44,10 @@ class DatabaseErrorMiddleware:
             datos = {
                 'username': request.POST.get('username', ''),
                 'email': request.POST.get('email', ''),
+                'password1': request.POST.get('password1', ''),
             }
             guardar_datos_offline('error_base_de_datos', datos)
+            messages.success(request, 'Tu información fue guardada correctamente en modo pendiente.')
             return render(request, 'registration/registro.html', {
                 'form': form,
                 'base_de_datos_disponible': False,

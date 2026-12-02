@@ -1,0 +1,23 @@
+[
+    {
+        "id": 1,
+        "Nombre": "Pikachu",
+        "Tipo": "Electrico",
+        "Descripcion": "Un pokemon eléctrico muy popular",
+        "Imagen": "images/pikachu_pNeQXn7.png"
+    },
+    {
+        "id": 2,
+        "Nombre": "Charizard",
+        "Tipo": "Fuego Volador",
+        "Descripcion": "Pokemon de fuego muy popular y poderoso",
+        "Imagen": "images/charizard_lsfYDjs.png"
+    },
+    {
+        "id": 3,
+        "Nombre": "prueba",
+        "Tipo": "sdfsdf",
+        "Descripcion": "sdfsdfsdfsdf",
+        "Imagen": ""
+    }
+]

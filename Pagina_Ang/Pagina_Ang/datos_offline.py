@@ -5,9 +5,14 @@ from django.conf import settings
 
 
 ARCHIVO_DATOS_OFFLINE = getattr(settings, "JSON_FALLBACK_FILE", settings.BASE_DIR / "datos_offline.json")
+ARCHIVO_CATALOGO_OFFLINE = settings.BASE_DIR / "catalogo_offline.json"
 
 if not ARCHIVO_DATOS_OFFLINE.exists():
     with open(ARCHIVO_DATOS_OFFLINE, "w", encoding="utf-8") as archivo:
+        json.dump([], archivo)
+
+if not ARCHIVO_CATALOGO_OFFLINE.exists():
+    with open(ARCHIVO_CATALOGO_OFFLINE, "w", encoding="utf-8") as archivo:
         json.dump([], archivo)
 
 
@@ -23,8 +28,6 @@ def leer_registros_offline():
 
 
 def guardar_catalogo_offline(pokemones):
-    registros = leer_registros_offline()
-    registros = [registro for registro in registros if registro.get("operacion") != "catalogo"]
     catalogo = []
     for pokemon in pokemones:
         catalogo.append({
@@ -34,32 +37,31 @@ def guardar_catalogo_offline(pokemones):
             "Descripcion": getattr(pokemon, "Descripcion", ""),
             "Imagen": getattr(pokemon, "Imagen", "") or "",
         })
-    registros.append({
-        "fecha": datetime.now().isoformat(timespec="seconds"),
-        "operacion": "catalogo",
-        "pokemon_id": None,
-        "datos": catalogo,
-    })
+
+    with open(ARCHIVO_CATALOGO_OFFLINE, "w", encoding="utf-8") as archivo:
+        json.dump(catalogo, archivo, ensure_ascii=False, indent=4)
+
+    # Datos offline debe contener solo operaciones pendientes, nunca caché.
+    pendientes = leer_registros_offline()
+    pendientes = [registro for registro in pendientes if not isinstance(registro, dict) or registro.get("operacion") != "catalogo"]
     with open(ARCHIVO_DATOS_OFFLINE, "w", encoding="utf-8") as archivo:
-        json.dump(registros, archivo, ensure_ascii=False, indent=4)
+        json.dump(pendientes, archivo, ensure_ascii=False, indent=4)
 
 
 def obtener_catalogo_offline():
-    registros = leer_registros_offline()
-    catalogo = []
-    indice_catalogo = -1
+    try:
+        with open(ARCHIVO_CATALOGO_OFFLINE, "r", encoding="utf-8") as archivo:
+            catalogo = json.load(archivo)
+        if not isinstance(catalogo, list):
+            return []
+        catalogo = [dict(item) for item in catalogo if isinstance(item, dict)]
+    except (json.JSONDecodeError, OSError):
+        catalogo = []
 
-    for indice in range(len(registros) - 1, -1, -1):
-        registro = registros[indice]
-        if registro.get("operacion") == "catalogo":
-            datos_catalogo = registro.get("datos")
-            if isinstance(datos_catalogo, list):
-                catalogo = [dict(item) for item in datos_catalogo]
-                indice_catalogo = indice
-                break
-
-    inicio_pendientes = indice_catalogo + 1 if indice_catalogo >= 0 else 0
-    for registro in registros[inicio_pendientes:]:
+    # Aplicar solamente operaciones pendientes, no registros de caché.
+    for registro in leer_registros_offline():
+        if not isinstance(registro, dict):
+            continue
         operacion = registro.get("operacion")
         datos = registro.get("datos") or {}
         pokemon_id = registro.get("pokemon_id")
@@ -95,6 +97,17 @@ def guardar_datos_offline(operacion, datos=None, pokemon_id=None):
                 registros = json.load(archivo)
         except (json.JSONDecodeError, OSError):
             registros = []
+
+    if operacion == "error_base_de_datos" and datos.get("username"):
+        username = datos.get("username")
+        registros = [
+            registro for registro in registros
+            if not (
+                isinstance(registro, dict)
+                and registro.get("operacion") == "error_base_de_datos"
+                and (registro.get("datos") or {}).get("username") == username
+            )
+        ]
 
     registros.append(
         {

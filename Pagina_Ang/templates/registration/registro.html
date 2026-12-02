@@ -12,6 +12,14 @@
                 <h2 class="card-title text-center">Crear Cuenta</h2>
             </div>
 
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
             {% if form.errors %}
                 <div class="alert alert-danger" role="alert">
                     Corrige los errores del formulario.

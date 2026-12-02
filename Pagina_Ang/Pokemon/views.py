@@ -163,7 +163,8 @@ def crear_pokemon(request):
                     'Descripcion': pokemon.Descripcion,
                     'Imagen': pokemon.Imagen,
                 })
-                messages.success(request, 'Información guardada offline; el formulario permanece disponible.')
+                messages.success(request, 'Tu información fue guardada correctamente en modo pendiente.')
+                form.add_error(None, 'La base de datos no está disponible. Intenta nuevamente al restablecerse.')
                 return redirect('pokemones')
 
             try:
