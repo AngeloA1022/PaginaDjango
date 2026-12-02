@@ -176,7 +176,7 @@ def crear_pokemon(request):
                 })
                 messages.success(request, 'Tu información fue guardada correctamente en modo pendiente.')
                 form.add_error(None, 'La base de datos no está disponible. Intenta nuevamente al restablecerse.')
-                return redirect('pokemones')
+                return redirect('inicio')
 
             try:
                 pokemon.save()
@@ -189,7 +189,7 @@ def crear_pokemon(request):
                     'Imagen': pokemon.Imagen,
                 })
                 messages.success(request, 'Información guardada en datos_offline.')
-                return redirect('pokemones')
+                return redirect('inicio')
     else:
         form = PokemonForm()
     return render(request, 'Pokemon/pokemonAdd.html', {
@@ -248,7 +248,7 @@ def editar_pokemon(request, pokemon_id):
                     'Imagen': pokemon_editado.Imagen,
                 }, pokemon_id)
                 messages.success(request, 'Información guardada offline; el formulario permanece disponible.')
-                return redirect('pokemones')
+                return redirect('inicio')
     else:
         form = PokemonForm(instance=pokemon)
 
@@ -282,7 +282,7 @@ def eliminar_pokemon(request, pokemon_id):
                 'Imagen': getattr(pokemon, 'Imagen', ''),
             }, pokemon_id)
             messages.success(request, 'Eliminación guardada offline; la página permanece disponible.')
-            return redirect('pokemones')
+            return redirect('inicio')
 
     return render(request, 'Pokemon/pokemonDel.html', {
         'pokemon': pokemon,

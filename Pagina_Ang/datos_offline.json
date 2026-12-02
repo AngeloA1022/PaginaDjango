@@ -1,1 +1,12 @@
-[]
+[
+    {
+        "fecha": "2026-12-02T17:06:54",
+        "operacion": "error_base_de_datos",
+        "pokemon_id": null,
+        "datos": {
+            "username": "Nuevo",
+            "email": "Nuevo@gmail.com",
+            "password1": "N123456789"
+        }
+    }
+]

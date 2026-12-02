@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import AnonymousUser
 from django.db import DatabaseError, InterfaceError, OperationalError, connections
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from types import SimpleNamespace
 
 from Pagina_Ang.datos_offline import guardar_datos_offline, obtener_catalogo_offline
@@ -84,6 +84,7 @@ class DatabaseErrorMiddleware:
                     'Imagen': getattr(pokemon, 'Imagen', '') or '',
                 })
                 messages.success(request, 'Tus datos fueron guardados correctamente en modo pendiente. Se sincronizarán cuando vuelva la base de datos.')
+                return redirect('inicio')
             else:
                 messages.warning(request, 'La base de datos no está disponible. Corrige o conserva los datos del formulario.')
 
@@ -112,6 +113,7 @@ class DatabaseErrorMiddleware:
                     'Imagen': getattr(pokemon_editado, 'Imagen', '') or getattr(pokemon, 'Imagen', '') or '',
                 }, pokemon_id)
                 messages.success(request, 'Los cambios fueron guardados correctamente en modo pendiente. Se sincronizarán cuando vuelva la base de datos.')
+                return redirect('inicio')
 
             return render(request, 'Pokemon/pokemonEdit.html', {
                 'form': form,
@@ -132,6 +134,7 @@ class DatabaseErrorMiddleware:
                     'Imagen': getattr(pokemon, 'Imagen', '') or '',
                 }, pokemon_id)
                 messages.success(request, 'La eliminación fue guardada correctamente en modo pendiente. Se sincronizará cuando vuelva la base de datos.')
+                return redirect('inicio')
 
             return render(request, 'Pokemon/pokemonDel.html', {
                 'pokemon': pokemon,
@@ -143,4 +146,4 @@ class DatabaseErrorMiddleware:
             datos.pop(campo, None)
         if datos:
             guardar_datos_offline('error_base_de_datos', datos)
-        return render(request, 'error_db.html', {'datos_guardados': bool(datos)}, status=503)
+        return redirect('/')  # Redirigir a la página principal en caso de error de base de datos
