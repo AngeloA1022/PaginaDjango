@@ -64,7 +64,6 @@ def inicio(request):
     try:
         normalizar_imagenes()
         pokemon_list = list(Pokemon.objects.all())
-        guardar_catalogo_offline(pokemon_list)
         base_de_datos_disponible = True
     except (DatabaseError, InterfaceError, OperationalError):
         pokemon_list = obtener_catalogo_offline()
@@ -323,7 +322,6 @@ def todos_pokemon(request):
     try:
         normalizar_imagenes()
         pokemones = list(Pokemon.objects.all())
-        guardar_catalogo_offline(pokemones)
         base_de_datos_disponible = True
     except (DatabaseError, InterfaceError, OperationalError):
         pokemones = obtener_catalogo_offline()

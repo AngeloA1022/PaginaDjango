@@ -173,9 +173,17 @@ def sincronizar_datos_offline():
 
         if operacion == "crear":
             try:
-                pokemones_a_crear.append(Pokemon(**datos_utiles))
-                registros_creacion.append(registro)
-            except (TypeError, ValueError):
+                existe = Pokemon.objects.using(alias).filter(
+                    Nombre=datos_utiles.get("Nombre"),
+                    Tipo=datos_utiles.get("Tipo"),
+                    Descripcion=datos_utiles.get("Descripcion"),
+                ).exists()
+                if existe:
+                    cantidad_guardada += 1
+                else:
+                    pokemones_a_crear.append(Pokemon(**datos_utiles))
+                    registros_creacion.append(registro)
+            except (TypeError, ValueError, DatabaseError, OperationalError):
                 registros_pendientes.append(registro)
 
         elif operacion == "editar":
@@ -243,5 +251,9 @@ def sincronizar_datos_offline():
 
     with open(ARCHIVO_DATOS_OFFLINE, "w", encoding="utf-8") as archivo:
         json.dump(registros_pendientes, archivo, ensure_ascii=False, indent=4)
+
+    # Los datos existentes en MySQL no deben permanecer como caché duplicada.
+    with open(ARCHIVO_CATALOGO_OFFLINE, "w", encoding="utf-8") as archivo:
+        json.dump([], archivo, ensure_ascii=False, indent=4)
 
     return cantidad_guardada
