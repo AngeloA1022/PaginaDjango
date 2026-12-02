@@ -40,9 +40,9 @@ def guardar_datos_offline(operacion, datos=None, pokemon_id=None):
 
 
 def sincronizar_datos_offline():
-    """Guarda los registros offline en la base principal MySQL."""
+    """Sincroniza los registros offline en la base principal usando inserción masiva."""
     from django.contrib.auth.models import User
-    from django.db import DatabaseError, OperationalError, connections
+    from django.db import DatabaseError, OperationalError, connections, transaction
     from Pokemon.models import Pokemon
 
     if not ARCHIVO_DATOS_OFFLINE.exists():
@@ -62,6 +62,8 @@ def sincronizar_datos_offline():
 
     registros_pendientes = []
     cantidad_guardada = 0
+    pokemones_a_crear = []
+    registros_creacion = []
 
     for registro in registros:
         operacion = registro.get("operacion")
@@ -74,50 +76,75 @@ def sincronizar_datos_offline():
             if clave not in ("csrfmiddlewaretoken", "password", "password1", "password2")
         }
 
-        if operacion == "error_base_de_datos" and not datos_utiles:
-            continue
+        if operacion == "crear":
+            try:
+                pokemones_a_crear.append(Pokemon(**datos_utiles))
+                registros_creacion.append(registro)
+            except (TypeError, ValueError):
+                registros_pendientes.append(registro)
 
-        try:
-            if operacion in ("crear", "editar", "eliminar"):
-                if operacion == "crear":
-                    Pokemon.objects.using(alias).create(**datos)
-                elif operacion == "editar":
-                    pokemon = Pokemon.objects.using(alias).filter(pk=pokemon_id).first()
-                    if pokemon:
-                        for campo, valor in datos.items():
-                            setattr(pokemon, campo, valor)
-                        pokemon.save(using=alias)
+        elif operacion == "editar":
+            try:
+                pokemon = Pokemon.objects.using(alias).filter(pk=pokemon_id).first()
+                if pokemon:
+                    for campo, valor in datos_utiles.items():
+                        setattr(pokemon, campo, valor)
+                    pokemon.save(using=alias)
+                    cantidad_guardada += 1
                 else:
-                    Pokemon.objects.using(alias).filter(pk=pokemon_id).delete()
+                    registros_pendientes.append(registro)
+            except (DatabaseError, OperationalError, TypeError, ValueError):
+                registros_pendientes.append(registro)
 
-            elif operacion == "error_base_de_datos" and datos:
-                if "username" in datos:
-                    username = datos["username"]
+        elif operacion == "eliminar":
+            try:
+                Pokemon.objects.using(alias).filter(pk=pokemon_id).delete()
+                cantidad_guardada += 1
+            except (DatabaseError, OperationalError):
+                registros_pendientes.append(registro)
+
+        elif operacion == "error_base_de_datos" and datos_utiles:
+            if "username" in datos_utiles:
+                try:
+                    username = datos_utiles["username"]
                     if not User.objects.using(alias).filter(username=username).exists():
-                        password = datos.get("password1") or datos.get("password")
+                        password = datos_utiles.get("password1") or datos_utiles.get("password")
                         user = User.objects.using(alias).create(
-                            username=username, email=datos.get("email", "")
+                            username=username,
+                            email=datos_utiles.get("email", ""),
                         )
                         if password:
                             user.set_password(password)
                             user.save(using=alias)
-                elif "Nombre" in datos:
-                    Pokemon.objects.using(alias).create(
-                        Nombre=datos.get("Nombre"),
-                        Tipo=datos.get("Tipo") or None,
-                        Descripcion=datos.get("Descripcion"),
-                        Imagen=datos.get("Imagen") or None,
-                    )
-                else:
+                    cantidad_guardada += 1
+                except (DatabaseError, OperationalError, TypeError, ValueError):
                     registros_pendientes.append(registro)
-                    continue
+            elif "Nombre" in datos_utiles:
+                try:
+                    pokemones_a_crear.append(Pokemon(
+                        Nombre=datos_utiles.get("Nombre"),
+                        Tipo=datos_utiles.get("Tipo") or None,
+                        Descripcion=datos_utiles.get("Descripcion"),
+                        Imagen=datos_utiles.get("Imagen") or None,
+                    ))
+                    registros_creacion.append(registro)
+                except (TypeError, ValueError):
+                    registros_pendientes.append(registro)
             else:
                 registros_pendientes.append(registro)
-                continue
-
-            cantidad_guardada += 1
-        except (DatabaseError, OperationalError, TypeError, ValueError):
+        else:
             registros_pendientes.append(registro)
+
+    # Inserción masiva optimizada: procesa los Pokémon creados offline por lotes.
+    for indice in range(0, len(pokemones_a_crear), 500):
+        lote = pokemones_a_crear[indice:indice + 500]
+        lote_registros = registros_creacion[indice:indice + 500]
+        try:
+            with transaction.atomic(using=alias):
+                Pokemon.objects.using(alias).bulk_create(lote, batch_size=500)
+            cantidad_guardada += len(lote)
+        except (DatabaseError, OperationalError, TypeError, ValueError):
+            registros_pendientes.extend(lote_registros)
 
     with open(ARCHIVO_DATOS_OFFLINE, "w", encoding="utf-8") as archivo:
         json.dump(registros_pendientes, archivo, ensure_ascii=False, indent=4)

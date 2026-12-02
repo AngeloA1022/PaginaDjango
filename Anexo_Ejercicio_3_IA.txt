@@ -1,0 +1,11 @@
+ANEXO – EJERCICIO 3: CRUD RESTFUL Y OPTIMIZACIÓN OFFLINE
+
+Prompt utilizado con IA:
+"Estoy desarrollando una aplicación Django REST Framework. Necesito implementar el CRUD convencional de la entidad Pokemon con ModelViewSet, configurar las rutas mediante DefaultRouter y mantener el respaldo offline existente. Además, optimiza la sincronización masiva de registros offline: en lugar de ejecutar un create() por cada Pokémon pendiente, agrupa las inserciones en lotes y usa bulk_create por lotes de hasta 500 registros, conservando la gestión de registros pendientes, errores de base de datos y operaciones editar/eliminar. El código debe ser compatible con Django y estar integrado al proyecto actual."
+
+Resultado aplicado:
+- Se creó PokemonViewSet usando rest_framework.viewsets.ModelViewSet.
+- Se configuró DefaultRouter en urls.py con la ruta base /api/pokemones/.
+- Las operaciones GET, POST, PUT/PATCH y DELETE quedaron disponibles para la entidad Pokemon.
+- Se conservó el respaldo a datos_offline.json ante errores de base de datos.
+- Se optimizó sincronizar_datos_offline() usando Pokemon.objects.using(alias).bulk_create() por lotes de hasta 500 Pokémon.
