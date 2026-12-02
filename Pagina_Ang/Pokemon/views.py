@@ -81,33 +81,35 @@ def inicio(request):
 def registro(request):
     if request.method == 'POST':
         form = RegistroUsuarioForm(request.POST)
-        formulario_valido = form.is_valid()
 
-        if getattr(request, '_database_available', True) is False:
-            if formulario_valido:
-                guardar_datos_offline('error_base_de_datos', {
-                    'username': request.POST.get('username', ''),
-                    'email': request.POST.get('email', ''),
-                    'password1': request.POST.get('password1', ''),
-                })
-                messages.success(request, 'Tu información fue guardada correctamente en modo pendiente y se conservará hasta que se restablezca la base de datos.')
+        try:
+            formulario_valido = form.is_valid()
+
+            if getattr(request, '_database_available', True) is False:
+                if formulario_valido:
+                    guardar_datos_offline('error_base_de_datos', {
+                        'username': request.POST.get('username', ''),
+                        'email': request.POST.get('email', ''),
+                        'password1': request.POST.get('password1', ''),
+                    })
+                    messages.success(request, 'Tu información fue guardada correctamente en modo pendiente y se conservará hasta que se restablezca la base de datos.')
+                else:
+                    messages.error(request, 'Corrige los errores de la contraseña antes de guardar la información.')
             else:
-                messages.error(request, 'Corrige los errores de la contraseña antes de guardar la información.')
-        else:
-            try:
                 if formulario_valido:
                     user = form.save()
                     auth_login(request, user)
                     messages.success(request, 'Usuario registrado correctamente.')
                     return redirect('inicio')
-            except (DatabaseError, InterfaceError, OperationalError):
-                guardar_datos_offline('error_base_de_datos', {
-                    'username': request.POST.get('username', ''),
-                    'email': request.POST.get('email', ''),
-                    'password1': request.POST.get('password1', ''),
-                })
-                messages.success(request, 'Tu información fue guardada correctamente en modo pendiente.')
-                form.add_error(None, 'La base de datos no está disponible. Intenta nuevamente al restablecerse.')
+        except (DatabaseError, InterfaceError, OperationalError):
+            request._database_available = False
+            guardar_datos_offline('error_base_de_datos', {
+                'username': request.POST.get('username', ''),
+                'email': request.POST.get('email', ''),
+                'password1': request.POST.get('password1', ''),
+            })
+            messages.success(request, 'Tu información fue guardada correctamente en modo pendiente.')
+            form.add_error(None, 'La base de datos no está disponible. Intenta nuevamente al restablecerse.')
     else:
         form = RegistroUsuarioForm()
 
