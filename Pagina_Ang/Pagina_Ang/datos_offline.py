@@ -136,9 +136,21 @@ def sincronizar_datos_offline():
     registros_creacion = []
 
     for registro in registros:
+        if not isinstance(registro, dict):
+            continue
+
         operacion = registro.get("operacion")
-        datos = registro.get("datos") or {}
+        datos = registro.get("datos")
         pokemon_id = registro.get("pokemon_id")
+
+        # "catalogo" es una copia local de lectura y no debe sincronizarse
+        # como una operación de alta en la base de datos.
+        if operacion == "catalogo":
+            continue
+
+        if not isinstance(datos, dict):
+            registros_pendientes.append(registro)
+            continue
 
         datos_utiles = {
             clave: valor
@@ -178,7 +190,7 @@ def sincronizar_datos_offline():
                 try:
                     username = datos_utiles["username"]
                     if not User.objects.using(alias).filter(username=username).exists():
-                        password = datos_utiles.get("password1") or datos_utiles.get("password")
+                        password = datos.get("password1") or datos.get("password")
                         user = User.objects.using(alias).create(
                             username=username,
                             email=datos_utiles.get("email", ""),
