@@ -1,5 +1,4 @@
 import os
-import json
 from types import SimpleNamespace
 from django.conf import settings
 from django.contrib import messages
@@ -10,6 +9,10 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAdminUser
+from rest_framework.response import Response
 from Pokemon.forms import PokemonForm, RegistroUsuarioForm
 from Pokemon.models import Pokemon
 from django.db import DatabaseError, InterfaceError, OperationalError
@@ -18,6 +21,7 @@ from Pagina_Ang.datos_offline import (
     sincronizar_datos_offline,
     guardar_catalogo_offline,
     obtener_catalogo_offline,
+    OfflineJSONError,
 )
 
 # Create your views here.
@@ -294,30 +298,26 @@ def pokemon(request):
     return redirect('pokemones')
 
 
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
 def sincronizar_datos(request):
     if getattr(request, '_database_available', True) is False:
-        messages.error(request, 'No se pudo sincronizar: la base de datos sigue no disponible.')
-        return redirect('inicioadmin')
+        return Response(
+            {'detail': 'No se pudo sincronizar: la base de datos sigue no disponible.'},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
 
-    if request.method == 'POST':
-        try:
-            cantidad = sincronizar_datos_offline()
-            if cantidad:
-                messages.success(request, f'Se guardaron {cantidad} registros offline.')
-            else:
-                try:
-                    with open(settings.JSON_FALLBACK_FILE, 'r', encoding='utf-8') as archivo:
-                        pendientes = json.load(archivo)
-                    if pendientes:
-                        messages.warning(request, 'Hay registros offline pendientes.')
-                    else:
-                        messages.info(request, 'No hay registros offline pendientes.')
-                except (json.JSONDecodeError, OSError):
-                    messages.warning(request, 'No se pudo leer datos_offline.json.')
-        except (DatabaseError, OperationalError):
-            messages.error(request, 'No se pudo conectar a la base de datos.')
+    try:
+        cantidad = sincronizar_datos_offline()
+    except OfflineJSONError as error:
+        return Response({'detail': str(error)}, status=status.HTTP_400_BAD_REQUEST)
+    except (DatabaseError, InterfaceError, OperationalError):
+        return Response(
+            {'detail': 'No se pudo conectar a la base de datos.'},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
 
-    return redirect('inicioadmin')
+    return Response({'detail': 'Sincronización completada.', 'registros_guardados': cantidad})
 
 
 def todos_pokemon(request):

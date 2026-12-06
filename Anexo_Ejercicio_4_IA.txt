@@ -1,0 +1,32 @@
+ANEXO – EJERCICIO 4: SEGURIDAD JWT Y PROCESAMIENTO DE JSON
+
+Prompt solicitado a la IA:
+"Recomendaciones de seguridad al procesar archivos JSON masivos en Django".
+
+Recomendaciones aplicadas:
+- Limitar el tamaño y el número de registros procesados. El archivo offline se limita
+  a 10 MiB y 10000 elementos antes de procesarlo.
+- Validar que el JSON sea UTF-8 válido y que su estructura superior sea una lista.
+  Los archivos inválidos o que exceden los límites generan un error explícito; no se
+  interpretan silenciosamente como una lista vacía.
+- Procesar inserciones masivas en lotes de hasta 500 registros.
+- Escribir los cambios mediante un archivo temporal y reemplazo atómico para evitar
+  dejar el archivo offline parcialmente escrito.
+- No guardar contraseñas en texto plano en el archivo offline. Las contraseñas
+  pendientes se convierten al formato hash de Django antes de persistirlas.
+- Limitar el tamaño máximo de las solicitudes Django a 10 MiB.
+
+Configuración JWT aplicada:
+- Se agregó djangorestframework-simplejwt y se configuraron tokens de acceso de
+  15 minutos y refresh tokens de 1 día.
+- Las vistas REST requieren autenticación JWT con el encabezado
+  "Authorization: Bearer <access_token>".
+- La sincronización offline requiere un JWT válido de un usuario administrador.
+- Los tokens se obtienen en POST /api/token/ enviando username y password; el
+  access se usa para los endpoints protegidos y el refresh se renueva en
+  POST /api/token/refresh/.
+- El botón de sincronización del panel solicita un access token y lo envía en el
+  encabezado Authorization. El token solo se mantiene en el campo mientras la
+  página está abierta.
+- En producción se debe configurar JWT_SIGNING_KEY con un secreto aleatorio,
+  privado y diferente entre entornos.

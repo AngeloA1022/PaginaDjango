@@ -62,3 +62,9 @@ o Requisito IA: Utilice una IA para optimizar la lógica de su Desafío Offline 
 y se creo un archivo llamado Anexo Ejercicio 3 IA
 
 necesito que la pagina inicial se mantenga aunque no tenga la conexion a base de datos, tambien debe mantener los formularios
+
+necesito ayuda con esto necesito implementar esto
+•	Ejercicio 4 – Seguridad JWT (Criterio 3.1.2):
+o	Instale y configure una librería para JSON Web Tokens (ej. simplejwt).
+o	Proteja sus endpoints (incluyendo el de Sincronización Offline) exigiendo que el usuario envíe un Token JWT válido.
+o	Requisito IA: Solicite a una IA "Recomendaciones de seguridad al procesar archivos JSON masivos en Django". Aplique y documente.

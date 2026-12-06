@@ -20,10 +20,13 @@
             <a class="btn btn-add-pokemon" href="{% url 'crearPokemon' %}">Agregar Pokémon</a>
             <a class="btn btn-add-pokemon" href="{% url 'pokemones' %}">Ver Pokemones</a>
             {% if user.is_staff %}
-                <form method="post" action="{% url 'sincronizarDatos' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-add-pokemon">Guardar datos offline</button>
-                </form>
+                <div class="offline-sync">
+                    <label for="jwt-token">Token JWT de administrador</label>
+                    <input id="jwt-token" type="password" autocomplete="off" placeholder="Pega aquí el access token">
+                    <button id="sync-offline" type="button" class="btn btn-add-pokemon"
+                            data-url="{% url 'sincronizarDatos' %}">Guardar datos offline</button>
+                    <p id="sync-result" role="status" aria-live="polite"></p>
+                </div>
             {% endif %}
             <a class="btn btn-add-pokemon" href="{% url 'inicio' %}">Volver al Inicio</a>
         </div>
@@ -53,5 +56,32 @@
         </div>
     </section>
 </main>
+
+{% if user.is_staff %}
+<script>
+    document.getElementById('sync-offline').addEventListener('click', async function () {
+        const token = document.getElementById('jwt-token').value.trim();
+        const result = document.getElementById('sync-result');
+        if (!token) {
+            result.textContent = 'Ingresa un token JWT de administrador.';
+            return;
+        }
+
+        try {
+            const response = await fetch(this.dataset.url, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await response.json();
+            result.textContent = data.detail || 'No se pudo completar la sincronización.';
+            if (response.ok && data.registros_guardados !== undefined) {
+                result.textContent += ` Registros guardados: ${data.registros_guardados}.`;
+            }
+        } catch {
+            result.textContent = 'No se pudo conectar con el servicio de sincronización.';
+        }
+    });
+</script>
+{% endif %}
 
 {% endblock %}

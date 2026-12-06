@@ -1,4 +1,6 @@
 import json
+import os
+import tempfile
 from datetime import datetime
 
 from django.conf import settings
@@ -6,6 +8,57 @@ from django.conf import settings
 
 ARCHIVO_DATOS_OFFLINE = getattr(settings, "JSON_FALLBACK_FILE", settings.BASE_DIR / "datos_offline.json")
 ARCHIVO_CATALOGO_OFFLINE = settings.BASE_DIR / "catalogo_offline.json"
+MAX_OFFLINE_JSON_BYTES = 10 * 1024 * 1024
+MAX_OFFLINE_RECORDS = 10000
+
+
+class OfflineJSONError(ValueError):
+    """Raised when offline JSON data is invalid or exceeds safe limits."""
+
+
+def _leer_lista_json(path):
+    try:
+        if not path.exists():
+            return []
+        with open(path, "rb") as archivo:
+            contenido = archivo.read(MAX_OFFLINE_JSON_BYTES + 1)
+        if len(contenido) > MAX_OFFLINE_JSON_BYTES:
+            raise OfflineJSONError("El archivo JSON offline supera el límite de 10 MiB.")
+        registros = json.loads(contenido.decode("utf-8"))
+    except OfflineJSONError:
+        raise
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError, RecursionError) as error:
+        raise OfflineJSONError("El archivo JSON offline no se pudo leer o no es válido.") from error
+
+    if not isinstance(registros, list):
+        raise OfflineJSONError("El archivo JSON offline debe contener una lista.")
+    if len(registros) > MAX_OFFLINE_RECORDS:
+        raise OfflineJSONError("El archivo JSON offline supera el límite de 10000 registros.")
+    return registros
+
+
+def _guardar_lista_json(path, registros):
+    if len(registros) > MAX_OFFLINE_RECORDS:
+        raise OfflineJSONError("El archivo JSON offline supera el límite de 10000 registros.")
+
+    contenido = json.dumps(registros, ensure_ascii=False, indent=4)
+    if len(contenido.encode("utf-8")) > MAX_OFFLINE_JSON_BYTES:
+        raise OfflineJSONError("El archivo JSON offline superaría el límite de 10 MiB.")
+
+    nombre_temporal = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, delete=False
+        ) as archivo:
+            nombre_temporal = archivo.name
+            archivo.write(contenido)
+            archivo.flush()
+            os.fsync(archivo.fileno())
+        os.replace(nombre_temporal, path)
+    except OSError:
+        if nombre_temporal and os.path.exists(nombre_temporal):
+            os.remove(nombre_temporal)
+        raise
 
 if not ARCHIVO_DATOS_OFFLINE.exists():
     with open(ARCHIVO_DATOS_OFFLINE, "w", encoding="utf-8") as archivo:
@@ -17,14 +70,7 @@ if not ARCHIVO_CATALOGO_OFFLINE.exists():
 
 
 def leer_registros_offline():
-    if not ARCHIVO_DATOS_OFFLINE.exists():
-        return []
-    try:
-        with open(ARCHIVO_DATOS_OFFLINE, "r", encoding="utf-8") as archivo:
-            registros = json.load(archivo)
-        return registros if isinstance(registros, list) else []
-    except (json.JSONDecodeError, OSError):
-        return []
+    return _leer_lista_json(ARCHIVO_DATOS_OFFLINE)
 
 
 def guardar_catalogo_offline(pokemones):
@@ -38,25 +84,16 @@ def guardar_catalogo_offline(pokemones):
             "Imagen": getattr(pokemon, "Imagen", "") or "",
         })
 
-    with open(ARCHIVO_CATALOGO_OFFLINE, "w", encoding="utf-8") as archivo:
-        json.dump(catalogo, archivo, ensure_ascii=False, indent=4)
+    _guardar_lista_json(ARCHIVO_CATALOGO_OFFLINE, catalogo)
 
     # Datos offline debe contener solo operaciones pendientes, nunca caché.
     pendientes = leer_registros_offline()
     pendientes = [registro for registro in pendientes if not isinstance(registro, dict) or registro.get("operacion") != "catalogo"]
-    with open(ARCHIVO_DATOS_OFFLINE, "w", encoding="utf-8") as archivo:
-        json.dump(pendientes, archivo, ensure_ascii=False, indent=4)
+    _guardar_lista_json(ARCHIVO_DATOS_OFFLINE, pendientes)
 
 
 def obtener_catalogo_offline():
-    try:
-        with open(ARCHIVO_CATALOGO_OFFLINE, "r", encoding="utf-8") as archivo:
-            catalogo = json.load(archivo)
-        if not isinstance(catalogo, list):
-            return []
-        catalogo = [dict(item) for item in catalogo if isinstance(item, dict)]
-    except (json.JSONDecodeError, OSError):
-        catalogo = []
+    catalogo = [dict(item) for item in _leer_lista_json(ARCHIVO_CATALOGO_OFFLINE) if isinstance(item, dict)]
 
     # Aplicar solamente operaciones pendientes, no registros de caché.
     for registro in leer_registros_offline():
@@ -84,19 +121,23 @@ def obtener_catalogo_offline():
 
 
 def guardar_datos_offline(operacion, datos=None, pokemon_id=None):
-    datos = datos or {}
+    datos = dict(datos or {})
 
     if operacion == "error_base_de_datos" and not datos:
         return
 
-    registros = []
+    if operacion == "error_base_de_datos" and datos.get("username"):
+        from django.contrib.auth.hashers import make_password
 
-    if ARCHIVO_DATOS_OFFLINE.exists():
-        try:
-            with open(ARCHIVO_DATOS_OFFLINE, "r", encoding="utf-8") as archivo:
-                registros = json.load(archivo)
-        except (json.JSONDecodeError, OSError):
-            registros = []
+        password = datos.pop("password1", None)
+        if password is None:
+            password = datos.get("password")
+        datos.pop("password", None)
+        datos.pop("password2", None)
+        if password:
+            datos["password_hash"] = make_password(password)
+
+    registros = _leer_lista_json(ARCHIVO_DATOS_OFFLINE)
 
     if operacion == "error_base_de_datos" and datos.get("username"):
         username = datos.get("username")
@@ -118,8 +159,7 @@ def guardar_datos_offline(operacion, datos=None, pokemon_id=None):
         }
     )
 
-    with open(ARCHIVO_DATOS_OFFLINE, "w", encoding="utf-8") as archivo:
-        json.dump(registros, archivo, ensure_ascii=False, indent=4)
+    _guardar_lista_json(ARCHIVO_DATOS_OFFLINE, registros)
 
 
 def sincronizar_datos_offline():
@@ -131,17 +171,10 @@ def sincronizar_datos_offline():
     if not ARCHIVO_DATOS_OFFLINE.exists():
         return 0
 
-    try:
-        alias = "mysql_primary" if "mysql_primary" in connections else "default"
-        connections[alias].ensure_connection()
-    except (DatabaseError, OperationalError):
-        return 0
+    alias = "mysql_primary" if "mysql_primary" in connections else "default"
+    connections[alias].ensure_connection()
 
-    try:
-        with open(ARCHIVO_DATOS_OFFLINE, "r", encoding="utf-8") as archivo:
-            registros = json.load(archivo)
-    except (json.JSONDecodeError, OSError):
-        return 0
+    registros = _leer_lista_json(ARCHIVO_DATOS_OFFLINE)
 
     registros_pendientes = []
     cantidad_guardada = 0
@@ -150,6 +183,7 @@ def sincronizar_datos_offline():
 
     for registro in registros:
         if not isinstance(registro, dict):
+            registros_pendientes.append(registro)
             continue
 
         operacion = registro.get("operacion")
@@ -168,7 +202,7 @@ def sincronizar_datos_offline():
         datos_utiles = {
             clave: valor
             for clave, valor in datos.items()
-            if clave not in ("csrfmiddlewaretoken", "password", "password1", "password2")
+            if clave not in ("csrfmiddlewaretoken", "password", "password1", "password2", "password_hash")
         }
 
         if operacion == "crear":
@@ -211,14 +245,23 @@ def sincronizar_datos_offline():
                 try:
                     username = datos_utiles["username"]
                     if not User.objects.using(alias).filter(username=username).exists():
+                        from django.contrib.auth.hashers import identify_hasher
+
+                        password_hash = datos.get("password_hash")
                         password = datos.get("password1") or datos.get("password")
-                        user = User.objects.using(alias).create(
-                            username=username,
-                            email=datos_utiles.get("email", ""),
-                        )
-                        if password:
-                            user.set_password(password)
-                            user.save(using=alias)
+                        if password_hash:
+                            identify_hasher(password_hash)
+                        with transaction.atomic(using=alias):
+                            user = User.objects.using(alias).create(
+                                username=username,
+                                email=datos_utiles.get("email", ""),
+                            )
+                            if password_hash:
+                                user.password = password_hash
+                                user.save(using=alias, update_fields=["password"])
+                            elif password:
+                                user.set_password(password)
+                                user.save(using=alias, update_fields=["password"])
                     cantidad_guardada += 1
                 except (DatabaseError, OperationalError, TypeError, ValueError):
                     registros_pendientes.append(registro)
@@ -249,11 +292,9 @@ def sincronizar_datos_offline():
         except (DatabaseError, OperationalError, TypeError, ValueError):
             registros_pendientes.extend(lote_registros)
 
-    with open(ARCHIVO_DATOS_OFFLINE, "w", encoding="utf-8") as archivo:
-        json.dump(registros_pendientes, archivo, ensure_ascii=False, indent=4)
+    _guardar_lista_json(ARCHIVO_DATOS_OFFLINE, registros_pendientes)
 
     # Los datos existentes en MySQL no deben permanecer como caché duplicada.
-    with open(ARCHIVO_CATALOGO_OFFLINE, "w", encoding="utf-8") as archivo:
-        json.dump([], archivo, ensure_ascii=False, indent=4)
+    _guardar_lista_json(ARCHIVO_CATALOGO_OFFLINE, [])
 
     return cantidad_guardada

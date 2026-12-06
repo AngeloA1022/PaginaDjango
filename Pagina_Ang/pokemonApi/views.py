@@ -1,5 +1,4 @@
 from django.shortcuts import render
-from django.http import JsonResponse
 from django.db import DatabaseError, OperationalError
 
 from rest_framework import status, viewsets
@@ -58,6 +57,7 @@ class PokemonViewSet(viewsets.ModelViewSet):
             )
 
 
+@api_view(['GET'])
 def pokemonesApi(request):
     pokemones = Pokemon.objects.all()
     data = {
@@ -65,7 +65,7 @@ def pokemonesApi(request):
             pokemones.values('id', 'Nombre', 'Tipo', 'Descripcion', 'Imagen')
         )
     }
-    return JsonResponse(data)
+    return Response(data)
 
 
 @api_view(['GET', 'POST'])

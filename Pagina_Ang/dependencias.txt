@@ -4,3 +4,4 @@ pillow
 django-crispy-forms
 crispy-bootstrap5
 djangorestframework
+djangorestframework-simplejwt==5.4.0
