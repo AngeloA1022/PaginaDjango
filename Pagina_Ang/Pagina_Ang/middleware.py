@@ -52,6 +52,7 @@ class DatabaseErrorMiddleware:
                 'login_form': AuthenticationForm(request, data=request.POST if request.method == 'POST' else None),
                 'registro_form': RegistroUsuarioForm(request.POST if request.method == 'POST' else None),
                 'base_de_datos_disponible': False,
+                'pokemon_guardado': request.GET.get('pokemon_guardado'),
             })
 
         if request.path == '/pokemones/' or request.path == '/pokemon/':
@@ -70,6 +71,10 @@ class DatabaseErrorMiddleware:
                     'Descripcion': pokemon.Descripcion,
                     'Imagen': getattr(pokemon, 'Imagen', '') or '',
                 })
+                messages.success(
+                    request,
+                    'El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.',
+                )
                 return redirect('/?pokemon_guardado=pendiente')
             else:
                 messages.warning(request, 'La base de datos no está disponible. Corrige o conserva los datos del formulario.')

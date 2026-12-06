@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.auth.hashers import check_password
 from django.db import OperationalError
+from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, override_settings
 from rest_framework.test import APIClient
 
@@ -96,6 +97,16 @@ class JWTProtectionTests(SimpleTestCase):
 
 
 class OfflineJSONSafetyTests(SimpleTestCase):
+    def test_add_pokemon_button_is_visible_without_database_connection(self):
+        request = RequestFactory().get('/')
+        request.user = AnonymousUser()
+        rendered = render_to_string(
+            'Pokemon/pokemon.html',
+            {'pokemones': [], 'base_de_datos_disponible': False},
+            request=request,
+        )
+        self.assertIn('Agregar Pokémon', rendered)
+
     def crear_solicitud_alta(self, base_de_datos_disponible):
         request = RequestFactory().post('/pokemonAdd/', data={})
         request._database_available = base_de_datos_disponible
@@ -123,13 +134,20 @@ class OfflineJSONSafetyTests(SimpleTestCase):
                 return FakePokemon()
 
         request = self.crear_solicitud_alta(True)
-        with patch('Pokemon.views.PokemonForm', ValidForm):
+        with (
+            patch('Pokemon.views.PokemonForm', ValidForm),
+            patch('Pokemon.views.messages.success') as mensaje,
+        ):
             response = crear_pokemon(request)
 
         self.assertRedirects(
             response,
             '/?pokemon_guardado=guardado',
             fetch_redirect_response=False,
+        )
+        mensaje.assert_called_once_with(
+            request,
+            'La información del Pokémon se guardó correctamente.',
         )
 
     def test_pokemon_create_offline_shows_pending_message_before_redirecting_home(self):
@@ -153,6 +171,7 @@ class OfflineJSONSafetyTests(SimpleTestCase):
         with (
             patch('Pokemon.views.PokemonForm', ValidForm),
             patch('Pokemon.views.guardar_datos_offline') as guardar_offline,
+            patch('Pokemon.views.messages.success') as mensaje,
         ):
             response = crear_pokemon(request)
 
@@ -162,6 +181,10 @@ class OfflineJSONSafetyTests(SimpleTestCase):
             fetch_redirect_response=False,
         )
         guardar_offline.assert_called_once()
+        mensaje.assert_called_once_with(
+            request,
+            'El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.',
+        )
 
     def test_home_displays_pending_confirmation_without_database(self):
         request = RequestFactory().get('/?pokemon_guardado=pendiente')
@@ -181,6 +204,22 @@ class OfflineJSONSafetyTests(SimpleTestCase):
             response,
             'El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.',
         )
+
+    def test_home_passes_pending_confirmation_to_template(self):
+        request = RequestFactory().get('/?pokemon_guardado=pendiente')
+        request._database_available = False
+
+        with (
+            patch('Pokemon.views.normalizar_imagenes'),
+            patch(
+                'Pokemon.views.Pokemon.objects.all',
+                side_effect=OperationalError('database unavailable'),
+            ),
+            patch('Pokemon.views.render') as render,
+        ):
+            inicio(request)
+
+        self.assertEqual(render.call_args.args[2]['pokemon_guardado'], 'pendiente')
 
     def test_home_saves_database_catalog_for_offline_use(self):
         pokemon_guardado = {

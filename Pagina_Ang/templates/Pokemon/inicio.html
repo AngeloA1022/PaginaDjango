@@ -21,13 +21,13 @@
 </div>
 {% endif %}
 
-{% if request.GET.pokemon_guardado == 'guardado' %}
+{% if pokemon_guardado == 'guardado' %}
 <div class="container mt-3">
     <div class="alert alert-success text-center" role="status">
         La información del Pokémon se guardó correctamente.
     </div>
 </div>
-{% elif request.GET.pokemon_guardado == 'pendiente' %}
+{% elif pokemon_guardado == 'pendiente' %}
 <div class="container mt-3">
     <div class="alert alert-info text-center" role="status">
         El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.

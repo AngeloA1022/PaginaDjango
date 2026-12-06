@@ -82,6 +82,7 @@ def inicio(request):
         'login_form': AuthenticationForm(),
         'registro_form': RegistroUsuarioForm(),
         'base_de_datos_disponible': base_de_datos_disponible,
+        'pokemon_guardado': request.GET.get('pokemon_guardado'),
     }
     return render(request, 'Pokemon/inicio.html', data)
 
@@ -188,12 +189,17 @@ def crear_pokemon(request):
                     'Descripcion': pokemon.Descripcion,
                     'Imagen': pokemon.Imagen,
                 })
+                messages.success(
+                    request,
+                    'El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.',
+                )
                 return redirect(
                     f"{reverse('inicio')}?pokemon_guardado=pendiente"
                 )
 
             try:
                 pokemon.save()
+                messages.success(request, 'La información del Pokémon se guardó correctamente.')
                 return redirect(f"{reverse('inicio')}?pokemon_guardado=guardado")
             except (DatabaseError, InterfaceError, OperationalError):
                 guardar_datos_offline('crear', {
@@ -202,6 +208,10 @@ def crear_pokemon(request):
                     'Descripcion': pokemon.Descripcion,
                     'Imagen': pokemon.Imagen,
                 })
+                messages.success(
+                    request,
+                    'El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.',
+                )
                 return redirect(
                     f"{reverse('inicio')}?pokemon_guardado=pendiente"
                 )
