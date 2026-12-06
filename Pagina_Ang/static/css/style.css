@@ -1692,3 +1692,56 @@ body .pokemon-delete-message * {
 .admin-card h3 {
     color: #dffff2 !important;
 }
+
+.admin-section,
+.admin-section p,
+.admin-section label,
+.admin-section #sync-result {
+    color: #ffffff !important;
+}
+
+.admin-actions .btn-add-pokemon,
+.admin-actions form .btn-add-pokemon {
+    background: var(--primary-dark) !important;
+    color: #ffffff !important;
+}
+
+.admin-actions .btn-add-pokemon:hover,
+.admin-actions .btn-add-pokemon:focus,
+.admin-actions form .btn-add-pokemon:hover,
+.admin-actions form .btn-add-pokemon:focus {
+    background: #0a3f32 !important;
+    color: #ffffff !important;
+}
+
+.offline-sync {
+    display: grid;
+    gap: 8px;
+    width: min(100%, 320px);
+    align-content: start;
+}
+
+.offline-sync input {
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 8px;
+    background: #10251f;
+    color: #ffffff;
+}
+
+.offline-sync input::placeholder {
+    color: #d1d5d3;
+    opacity: 1;
+}
+
+.offline-sync input:focus {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
+.admin-card-button,
+.admin-card-button:hover,
+.admin-card-button:focus {
+    background: var(--primary-dark);
+    color: #ffffff !important;
+}
