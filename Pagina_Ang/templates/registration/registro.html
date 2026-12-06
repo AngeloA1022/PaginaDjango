@@ -20,6 +20,12 @@
                 {% endfor %}
             {% endif %}
 
+            {% if error_registro %}
+                <div class="alert alert-warning" role="alert">
+                    {{ error_registro }}
+                </div>
+            {% endif %}
+
             {% if form.errors %}
                 <div class="alert alert-danger" role="alert">
                     Corrige los errores del formulario.

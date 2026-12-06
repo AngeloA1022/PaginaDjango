@@ -4,11 +4,16 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.contrib.auth.hashers import check_password
-from django.test import SimpleTestCase, override_settings
+from django.db import OperationalError
+from django.test import RequestFactory, SimpleTestCase, override_settings
 from rest_framework.test import APIClient
 
 from Pagina_Ang import datos_offline
+from Pokemon.views import login_view
+from Pagina_Ang.middleware import DatabaseErrorMiddleware
+from Pokemon.views import registro
 
 
 @override_settings(
@@ -51,6 +56,43 @@ class JWTProtectionTests(SimpleTestCase):
 
         post_response = self.client.post('/logout/')
         self.assertRedirects(post_response, '/', fetch_redirect_response=False)
+
+    def test_login_get_with_unavailable_database_shows_friendly_message(self):
+        request = RequestFactory().get('/login/')
+        request._database_available = False
+
+        response = login_view(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            'El inicio de sesión no está disponible temporalmente porque no hay conexión con la base de datos.',
+        )
+
+    def test_registration_get_with_unavailable_database_shows_friendly_message(self):
+        request = RequestFactory().get('/registro/')
+        request._database_available = False
+
+        response = registro(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            'Sin conexión a la base de datos. Los datos ingresados permanecen en el formulario.',
+        )
+
+    def test_registration_middleware_error_does_not_add_error_to_unbound_form(self):
+        request = RequestFactory().get('/registro/')
+        request.user = AnonymousUser()
+        middleware = DatabaseErrorMiddleware(lambda current_request: None)
+
+        response = middleware.process_exception(
+            request,
+            OperationalError('database unavailable'),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'El registro no está disponible temporalmente')
 
 
 class OfflineJSONSafetyTests(SimpleTestCase):

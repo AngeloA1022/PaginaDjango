@@ -32,30 +32,17 @@ class DatabaseErrorMiddleware:
 
         if request.path == '/login/':
             form = AuthenticationForm(request, data=request.POST or None)
-            form.add_error(None, 'La base de datos no está disponible. Los datos ingresados se conservaron.')
             return render(request, 'registration/login.html', {
                 'form': form,
+                'error_login': 'No se pudo iniciar sesión porque la base de datos no está disponible. Inténtalo nuevamente en unos minutos.',
                 'base_de_datos_disponible': False,
             })
 
         if request.path == '/registro/':
             form = RegistroUsuarioForm(request.POST or None)
-            formulario_valido = form.is_valid()
-
-            if formulario_valido:
-                datos = {
-                    'username': request.POST.get('username', ''),
-                    'email': request.POST.get('email', ''),
-                    'password1': request.POST.get('password1', ''),
-                }
-                guardar_datos_offline('error_base_de_datos', datos)
-                messages.success(request, 'Tu información fue guardada correctamente en modo pendiente.')
-            else:
-                messages.error(request, 'Corrige los errores de la contraseña antes de guardar la información.')
-
-            form.add_error(None, 'La base de datos no está disponible. Los datos válidos se conservarán.')
             return render(request, 'registration/registro.html', {
                 'form': form,
+                'error_registro': 'El registro no está disponible temporalmente por un problema con la base de datos. Inténtalo nuevamente en unos minutos.',
                 'base_de_datos_disponible': False,
             })
 

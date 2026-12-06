@@ -85,6 +85,7 @@ def inicio(request):
 
 
 def registro(request):
+    error_registro = None
     if request.method == 'POST':
         form = RegistroUsuarioForm(request.POST)
 
@@ -115,38 +116,43 @@ def registro(request):
                 'password1': request.POST.get('password1', ''),
             })
             messages.success(request, 'Tu información fue guardada correctamente en modo pendiente.')
-            form.add_error(None, 'La base de datos no está disponible. Intenta nuevamente al restablecerse.')
+            error_registro = 'La base de datos no está disponible temporalmente. Tu solicitud quedó guardada y se procesará cuando se restablezca.'
     else:
         form = RegistroUsuarioForm()
 
     return render(request, 'registration/registro.html', {
         'form': form,
+        'error_registro': error_registro,
         'base_de_datos_disponible': getattr(request, '_database_available', True),
     })
 
 
 def login_view(request):
+    error_login = None
     try:
         if request.method == 'POST':
             form = AuthenticationForm(request, data=request.POST)
             if getattr(request, '_database_available', True) is False:
-                form.add_error(None, 'La base de datos no está disponible. El formulario permanece activo.')
+                error_login = 'No se pudo iniciar sesión porque la base de datos no está disponible. Inténtalo nuevamente en unos minutos.'
             else:
                 try:
                     if form.is_valid():
                         auth_login(request, form.get_user())
                         return redirect('inicio')
                 except (DatabaseError, InterfaceError, OperationalError):
-                    form.add_error(None, 'No se pudo consultar la base de datos. Los datos permanecen en el formulario.')
+                    error_login = 'No se pudo consultar la base de datos para iniciar sesión. Tus datos siguen en el formulario; inténtalo nuevamente en unos minutos.'
         else:
             form = AuthenticationForm()
+            if getattr(request, '_database_available', True) is False:
+                error_login = 'El inicio de sesión no está disponible temporalmente porque no hay conexión con la base de datos. Inténtalo nuevamente en unos minutos.'
     except (DatabaseError, InterfaceError, OperationalError):
         datos = request.POST if request.method == 'POST' else None
         form = AuthenticationForm(request, data=datos)
-        form.add_error(None, 'La base de datos no está disponible. Los datos permanecen en el formulario.')
+        error_login = 'El servicio de inicio de sesión no está disponible temporalmente. Inténtalo nuevamente en unos minutos.'
 
     return render(request, 'registration/login.html', {
         'form': form,
+        'error_login': error_login,
         'base_de_datos_disponible': getattr(request, '_database_available', True),
     })
 
