@@ -1700,6 +1700,28 @@ body .pokemon-delete-message * {
     color: #ffffff !important;
 }
 
+.container-fluid .container .alert {
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.container-fluid .container .alert-success {
+    background: #105d48;
+}
+
+.container-fluid .container .alert-warning {
+    background: #5b4510;
+}
+
+.container-fluid .container .alert-info {
+    background: #174967;
+}
+
+.container-fluid .container .alert-danger,
+.container-fluid .container .alert-error {
+    background: #682b32;
+}
+
 .admin-actions .btn-add-pokemon,
 .admin-actions form .btn-add-pokemon {
     background: var(--primary-dark) !important;

@@ -45,6 +45,13 @@ class JWTProtectionTests(SimpleTestCase):
         )
         self.assertEqual(response.status_code, 401)
 
+    def test_logout_requires_post_and_returns_to_home(self):
+        get_response = self.client.get('/logout/')
+        self.assertEqual(get_response.status_code, 405)
+
+        post_response = self.client.post('/logout/')
+        self.assertRedirects(post_response, '/', fetch_redirect_response=False)
+
 
 class OfflineJSONSafetyTests(SimpleTestCase):
     def test_reader_rejects_non_list_json(self):

@@ -68,3 +68,13 @@ necesito ayuda con esto necesito implementar esto
 o	Instale y configure una librería para JSON Web Tokens (ej. simplejwt).
 o	Proteja sus endpoints (incluyendo el de Sincronización Offline) exigiendo que el usuario envíe un Token JWT válido.
 o	Requisito IA: Solicite a una IA "Recomendaciones de seguridad al procesar archivos JSON masivos en Django". Aplique y documente.
+
+
+hazme sea blanco el texto porque no veo, los comentarios, y necesito que me digas como funciona los tokens
+
+no entiendo como utilizar los tokens necesito que aparezca para poder guardar los datos
+
+debajo del boton de guardar datos offline,aparece un rectangulo negro
+
+pero igual necesito que aparezca el token, aunque lo reconozca automaticamente
+
