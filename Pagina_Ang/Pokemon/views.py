@@ -8,6 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from rest_framework import status
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -70,6 +71,7 @@ def inicio(request):
     try:
         normalizar_imagenes()
         pokemon_list = list(Pokemon.objects.all())
+        guardar_catalogo_offline(pokemon_list)
         base_de_datos_disponible = True
     except (DatabaseError, InterfaceError, OperationalError):
         pokemon_list = obtener_catalogo_offline()
@@ -186,22 +188,23 @@ def crear_pokemon(request):
                     'Descripcion': pokemon.Descripcion,
                     'Imagen': pokemon.Imagen,
                 })
-                messages.success(request, 'Tu información fue guardada correctamente en modo pendiente.')
-                form.add_error(None, 'La base de datos no está disponible. Intenta nuevamente al restablecerse.')
-                return redirect('inicio')
+                return redirect(
+                    f"{reverse('inicio')}?pokemon_guardado=pendiente"
+                )
 
             try:
                 pokemon.save()
-                return redirect('pokemones')
-            except (DatabaseError, OperationalError):
+                return redirect(f"{reverse('inicio')}?pokemon_guardado=guardado")
+            except (DatabaseError, InterfaceError, OperationalError):
                 guardar_datos_offline('crear', {
                     'Nombre': pokemon.Nombre,
                     'Tipo': pokemon.Tipo,
                     'Descripcion': pokemon.Descripcion,
                     'Imagen': pokemon.Imagen,
                 })
-                messages.success(request, 'Información guardada en datos_offline.')
-                return redirect('inicio')
+                return redirect(
+                    f"{reverse('inicio')}?pokemon_guardado=pendiente"
+                )
     else:
         form = PokemonForm()
     return render(request, 'Pokemon/pokemonAdd.html', {
@@ -341,6 +344,7 @@ def todos_pokemon(request):
     try:
         normalizar_imagenes()
         pokemones = list(Pokemon.objects.all())
+        guardar_catalogo_offline(pokemones)
         base_de_datos_disponible = True
     except (DatabaseError, InterfaceError, OperationalError):
         pokemones = obtener_catalogo_offline()

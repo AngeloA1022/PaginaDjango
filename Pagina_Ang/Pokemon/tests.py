@@ -13,7 +13,7 @@ from rest_framework.test import APIClient
 from Pagina_Ang import datos_offline
 from Pokemon.views import login_view
 from Pagina_Ang.middleware import DatabaseErrorMiddleware
-from Pokemon.views import registro
+from Pokemon.views import crear_pokemon, inicio, registro
 
 
 @override_settings(
@@ -96,6 +96,176 @@ class JWTProtectionTests(SimpleTestCase):
 
 
 class OfflineJSONSafetyTests(SimpleTestCase):
+    def crear_solicitud_alta(self, base_de_datos_disponible):
+        request = RequestFactory().post('/pokemonAdd/', data={})
+        request._database_available = base_de_datos_disponible
+        request.session = {}
+        return request
+
+    def test_pokemon_create_online_shows_success_before_redirecting_home(self):
+        class FakePokemon:
+            Nombre = 'Pikachu'
+            Tipo = 'Eléctrico'
+            Descripcion = 'Pokémon eléctrico'
+            Imagen = ''
+
+            def save(self):
+                return None
+
+        class ValidForm:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def is_valid(self):
+                return True
+
+            def save(self, commit=False):
+                return FakePokemon()
+
+        request = self.crear_solicitud_alta(True)
+        with patch('Pokemon.views.PokemonForm', ValidForm):
+            response = crear_pokemon(request)
+
+        self.assertRedirects(
+            response,
+            '/?pokemon_guardado=guardado',
+            fetch_redirect_response=False,
+        )
+
+    def test_pokemon_create_offline_shows_pending_message_before_redirecting_home(self):
+        class FakePokemon:
+            Nombre = 'Pikachu'
+            Tipo = 'Eléctrico'
+            Descripcion = 'Pokémon eléctrico'
+            Imagen = ''
+
+        class ValidForm:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def is_valid(self):
+                return True
+
+            def save(self, commit=False):
+                return FakePokemon()
+
+        request = self.crear_solicitud_alta(False)
+        with (
+            patch('Pokemon.views.PokemonForm', ValidForm),
+            patch('Pokemon.views.guardar_datos_offline') as guardar_offline,
+        ):
+            response = crear_pokemon(request)
+
+        self.assertRedirects(
+            response,
+            '/?pokemon_guardado=pendiente',
+            fetch_redirect_response=False,
+        )
+        guardar_offline.assert_called_once()
+
+    def test_home_displays_pending_confirmation_without_database(self):
+        request = RequestFactory().get('/?pokemon_guardado=pendiente')
+        request.user = AnonymousUser()
+        request._database_available = False
+
+        with (
+            patch('Pokemon.views.normalizar_imagenes'),
+            patch(
+                'Pokemon.views.Pokemon.objects.all',
+                side_effect=OperationalError('database unavailable'),
+            ),
+        ):
+            response = inicio(request)
+
+        self.assertContains(
+            response,
+            'El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.',
+        )
+
+    def test_home_saves_database_catalog_for_offline_use(self):
+        pokemon_guardado = {
+            'id': 5,
+            'Nombre': 'Pikachu',
+            'Tipo': 'Eléctrico',
+            'Descripcion': 'Catálogo confirmado',
+            'Imagen': '',
+        }
+        request = RequestFactory().get('/')
+        request.user = AnonymousUser()
+        request._database_available = True
+
+        with (
+            patch('Pokemon.views.normalizar_imagenes'),
+            patch('Pokemon.views.Pokemon.objects.all', return_value=[pokemon_guardado]),
+            patch('Pokemon.views.guardar_catalogo_offline') as guardar_catalogo,
+            patch('Pokemon.views.render') as render,
+        ):
+            response = inicio(request)
+
+        guardar_catalogo.assert_called_once_with([pokemon_guardado])
+        self.assertEqual(render.call_args.args[2]['pokemon'], [pokemon_guardado])
+        self.assertEqual(response, render.return_value)
+
+    def test_pending_create_is_hidden_until_database_sync(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data_file = Path(directory) / 'datos.json'
+            catalog_file = Path(directory) / 'catalogo.json'
+            catalog_file.write_text(
+                json.dumps([{
+                    'id': 12,
+                    'Nombre': 'Pikachu',
+                    'Tipo': 'Eléctrico',
+                    'Descripcion': 'Catálogo confirmado',
+                    'Imagen': '',
+                }]),
+                encoding='utf-8',
+            )
+            data_file.write_text(
+                json.dumps([{
+                    'operacion': 'crear',
+                    'pokemon_id': None,
+                    'datos': {
+                        'Nombre': 'Eevee',
+                        'Tipo': 'Normal',
+                        'Descripcion': 'Alta pendiente',
+                    },
+                }]),
+                encoding='utf-8',
+            )
+            with (
+                patch.object(datos_offline, 'ARCHIVO_DATOS_OFFLINE', data_file),
+                patch.object(datos_offline, 'ARCHIVO_CATALOGO_OFFLINE', catalog_file),
+            ):
+                catalogo = datos_offline.obtener_catalogo_offline()
+
+            self.assertEqual([pokemon['Nombre'] for pokemon in catalogo], ['Pikachu'])
+
+    def test_pending_edits_and_deletes_still_apply_offline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data_file = Path(directory) / 'datos.json'
+            catalog_file = Path(directory) / 'catalogo.json'
+            catalog_file.write_text(
+                json.dumps([
+                    {'id': 1, 'Nombre': 'Pikachu', 'Tipo': 'Eléctrico'},
+                    {'id': 2, 'Nombre': 'Bulbasaur', 'Tipo': 'Planta'},
+                ]),
+                encoding='utf-8',
+            )
+            data_file.write_text(
+                json.dumps([
+                    {'operacion': 'editar', 'pokemon_id': 1, 'datos': {'Nombre': 'Raichu'}},
+                    {'operacion': 'eliminar', 'pokemon_id': 2, 'datos': {}},
+                ]),
+                encoding='utf-8',
+            )
+            with (
+                patch.object(datos_offline, 'ARCHIVO_DATOS_OFFLINE', data_file),
+                patch.object(datos_offline, 'ARCHIVO_CATALOGO_OFFLINE', catalog_file),
+            ):
+                catalogo = datos_offline.obtener_catalogo_offline()
+
+            self.assertEqual(catalogo, [{'id': 1, 'Nombre': 'Raichu', 'Tipo': 'Eléctrico'}])
+
     def test_reader_rejects_non_list_json(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'datos.json'

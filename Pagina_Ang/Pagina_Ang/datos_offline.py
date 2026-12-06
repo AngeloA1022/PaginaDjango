@@ -102,16 +102,9 @@ def obtener_catalogo_offline():
         operacion = registro.get("operacion")
         datos = registro.get("datos") or {}
         pokemon_id = registro.get("pokemon_id")
-        if operacion == "crear" and isinstance(datos, dict):
-            nuevo_id = max([item.get("id") or 0 for item in catalogo] or [0]) + 1
-            catalogo.append({
-                "id": nuevo_id,
-                "Nombre": datos.get("Nombre", ""),
-                "Tipo": datos.get("Tipo", "") or "",
-                "Descripcion": datos.get("Descripcion", ""),
-                "Imagen": datos.get("Imagen", "") or "",
-            })
-        elif operacion == "editar" and isinstance(datos, dict):
+        # Las altas offline siguen pendientes hasta sincronizarse con la base
+        # de datos; no forman parte del catálogo confirmado.
+        if operacion == "editar" and isinstance(datos, dict):
             for item in catalogo:
                 if item.get("id") == pokemon_id:
                     item.update(datos)

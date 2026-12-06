@@ -70,8 +70,7 @@ class DatabaseErrorMiddleware:
                     'Descripcion': pokemon.Descripcion,
                     'Imagen': getattr(pokemon, 'Imagen', '') or '',
                 })
-                messages.success(request, 'Tus datos fueron guardados correctamente en modo pendiente. Se sincronizarán cuando vuelva la base de datos.')
-                return redirect('inicio')
+                return redirect('/?pokemon_guardado=pendiente')
             else:
                 messages.warning(request, 'La base de datos no está disponible. Corrige o conserva los datos del formulario.')
 

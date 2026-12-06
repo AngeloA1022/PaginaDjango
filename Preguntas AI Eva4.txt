@@ -78,3 +78,12 @@ debajo del boton de guardar datos offline,aparece un rectangulo negro
 
 pero igual necesito que aparezca el token, aunque lo reconozca automaticamente
 
+necesito que cuando cierre sesion no se caiga la pagina
+
+este texto necesito que sea blanco porque no se visualiza Tu información fue guardada correctamente en modo pendiente.
+Sin conexión a la base de datos. Esta página y sus datos locales permanecen disponibles.
+
+Cuando aparezca este mensaje que se ve algo amigable para el usuario # AttributeError en /login/
+
+tiene que seguir funcionando aunque salga este error # AttributeError en /registro/
+
