@@ -10,9 +10,11 @@ from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
+from rest_framework.authentication import SessionAuthentication
+from rest_framework_simplejwt.tokens import RefreshToken
 from Pokemon.forms import PokemonForm, RegistroUsuarioForm
 from Pokemon.models import Pokemon
 from django.db import DatabaseError, InterfaceError, OperationalError
@@ -296,6 +298,15 @@ def eliminar_pokemon(request, pokemon_id):
 
 def pokemon(request):
     return redirect('pokemones')
+
+
+@api_view(['POST'])
+@authentication_classes([SessionAuthentication])
+@permission_classes([IsAdminUser])
+def token_para_sesion_admin(request):
+    """Genera un access token temporal para un administrador con sesión activa."""
+    refresh = RefreshToken.for_user(request.user)
+    return Response({'access': str(refresh.access_token)})
 
 
 @api_view(['POST'])

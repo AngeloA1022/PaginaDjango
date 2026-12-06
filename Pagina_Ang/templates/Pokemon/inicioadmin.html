@@ -21,10 +21,15 @@
             <a class="btn btn-add-pokemon" href="{% url 'pokemones' %}">Ver Pokemones</a>
             {% if user.is_staff %}
                 <div class="offline-sync">
-                    <label for="jwt-token">Token JWT de administrador</label>
-                    <input id="jwt-token" type="password" autocomplete="off" placeholder="Pega aquí el access token">
+                    <p>El token se genera automáticamente con tu sesión de administrador.</p>
                     <button id="sync-offline" type="button" class="btn btn-add-pokemon"
-                            data-url="{% url 'sincronizarDatos' %}">Guardar datos offline</button>
+                            data-token-url="{% url 'token_sesion_admin' %}"
+                            data-sync-url="{% url 'sincronizarDatos' %}">Guardar datos offline</button>
+                    <label for="generated-jwt">Token JWT generado</label>
+                    <textarea id="generated-jwt" rows="4" readonly
+                              placeholder="El token aparecerá aquí al pulsar el botón."></textarea>
+                    <small>Es temporal y funciona como una contraseña. No lo compartas.</small>
+                    <div id="csrf-form" hidden>{% csrf_token %}</div>
                     <p id="sync-result" role="status" aria-live="polite"></p>
                 </div>
             {% endif %}
@@ -60,25 +65,37 @@
 {% if user.is_staff %}
 <script>
     document.getElementById('sync-offline').addEventListener('click', async function () {
-        const token = document.getElementById('jwt-token').value.trim();
         const result = document.getElementById('sync-result');
-        if (!token) {
-            result.textContent = 'Ingresa un token JWT de administrador.';
-            return;
-        }
+        const button = this;
+        const csrfToken = document.querySelector('#csrf-form [name=csrfmiddlewaretoken]').value;
+        button.disabled = true;
+        result.textContent = 'Obteniendo acceso seguro y guardando datos offline...';
 
         try {
-            const response = await fetch(this.dataset.url, {
+            const tokenResponse = await fetch(button.dataset.tokenUrl, {
                 method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` }
+                headers: { 'X-CSRFToken': csrfToken }
             });
-            const data = await response.json();
-            result.textContent = data.detail || 'No se pudo completar la sincronización.';
-            if (response.ok && data.registros_guardados !== undefined) {
-                result.textContent += ` Registros guardados: ${data.registros_guardados}.`;
+            const tokenData = await tokenResponse.json();
+            if (!tokenResponse.ok) {
+                result.textContent = tokenData.detail || 'Tu sesión de administrador venció. Inicia sesión nuevamente.';
+                return;
+            }
+            document.getElementById('generated-jwt').value = tokenData.access;
+
+            const syncResponse = await fetch(button.dataset.syncUrl, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${tokenData.access}` }
+            });
+            const syncData = await syncResponse.json();
+            result.textContent = syncData.detail || 'No se pudo completar la sincronización.';
+            if (syncResponse.ok) {
+                result.textContent += ` Registros guardados: ${syncData.registros_guardados}.`;
             }
         } catch {
-            result.textContent = 'No se pudo conectar con el servicio de sincronización.';
+            result.textContent = 'No se pudo conectar. Verifica la conexión e inténtalo nuevamente.';
+        } finally {
+            button.disabled = false;
         }
     });
 </script>

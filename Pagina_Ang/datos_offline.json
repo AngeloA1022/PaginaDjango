@@ -1,12 +1,1 @@
-[
-    {
-        "fecha": "2026-12-06T17:15:14",
-        "operacion": "error_base_de_datos",
-        "pokemon_id": null,
-        "datos": {
-            "username": "Nuevo",
-            "email": "New@gmail.com",
-            "password_hash": "pbkdf2_sha256$870000$yx2lXMWmyu8XJ0ivHRx4nG$Zmh00BnjRZB46IXd/SImw0z3jf8WhK1xOKZ4KxWVqIM="
-        }
-    }
-]
+[]

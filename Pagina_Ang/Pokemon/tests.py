@@ -34,6 +34,10 @@ class JWTProtectionTests(SimpleTestCase):
                 response = getattr(self.client, method.lower())(url)
                 self.assertEqual(response.status_code, 401)
 
+    def test_session_token_endpoint_rejects_anonymous_user(self):
+        response = self.client.post('/api/token/sesion-admin/')
+        self.assertEqual(response.status_code, 403)
+
     def test_api_endpoints_reject_invalid_jwt(self):
         response = self.client.get(
             '/api/pokemones/',

@@ -26,7 +26,8 @@ Configuración JWT aplicada:
   access se usa para los endpoints protegidos y el refresh se renueva en
   POST /api/token/refresh/.
 - El botón de sincronización del panel solicita un access token y lo envía en el
-  encabezado Authorization. El token solo se mantiene en el campo mientras la
-  página está abierta.
+  encabezado Authorization automáticamente mediante la sesión de administrador
+  activa. El token se muestra en un campo de solo lectura para que el administrador
+  pueda copiarlo; no se guarda en almacenamiento persistente del navegador.
 - En producción se debe configurar JWT_SIGNING_KEY con un secreto aleatorio,
   privado y diferente entre entornos.
