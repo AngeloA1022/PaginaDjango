@@ -12,12 +12,5 @@
         "Tipo": "Fuego Volador",
         "Descripcion": "Pokemon de fuego muy popular y poderoso",
         "Imagen": "images/charizard_lsfYDjs.png"
-    },
-    {
-        "id": 3,
-        "Nombre": "Nuevo",
-        "Tipo": "Prueba",
-        "Descripcion": "FRSFD",
-        "Imagen": ""
     }
 ]

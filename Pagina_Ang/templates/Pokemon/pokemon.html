@@ -70,14 +70,12 @@
         {% endif %}
 
         <!-- Botón para agregar -->
-        {% if user.is_authenticated or not base_de_datos_disponible %}
         <div class="btn-center">
             <a href="{% url 'crearPokemon' %}"
                 class="btn btn-add-pokemon">
                 Agregar Pokémon
             </a>
         </div>
-        {% endif %}
 
         <!-- Listado de Pokémon -->
         <div class="pokemon-heading">

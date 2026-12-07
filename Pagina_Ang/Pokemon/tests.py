@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.auth.hashers import check_password
 from django.db import OperationalError, connections
@@ -32,33 +33,48 @@ class OfflinePageRouteTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertContains(response, 'Modo sin conexión', status_code=503)
 
-    def test_pending_create_notice_is_rendered_once_after_redirect(self):
-        client = Client()
-        with (
-            patch.object(
-                connections['default'],
-                'ensure_connection',
-                side_effect=OperationalError('database unavailable'),
-            ),
-            patch('Pokemon.views.guardar_datos_offline'),
-        ):
-            response = client.post(
-                '/pokemonAdd/',
-                {
-                    'Nombre': 'Eevee',
-                    'Tipo': 'Normal',
-                    'Descripcion': 'Pokemon normal',
-                },
-                follow=True,
-                HTTP_HOST='localhost',
-            )
+    def test_pending_create_is_saved_and_redirects_home(self):
+        request = RequestFactory().post(
+            '/pokemonAdd/',
+            {
+                'Nombre': 'Eevee',
+                'Tipo': 'Normal',
+                'Descripcion': 'Pokemon normal',
+            },
+        )
+        request.user = get_user_model()(username='trainer')
+        request._database_available = False
+        request.session = {}
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.content.decode().count(
-                'El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.'
-            ),
-            1,
+        with patch('Pokemon.views.guardar_datos_offline') as guardar_offline:
+            response = crear_pokemon(request)
+
+        self.assertRedirects(
+            response,
+            '/?pokemon_guardado=pendiente',
+            fetch_redirect_response=False,
+        )
+        guardar_offline.assert_called_once()
+
+    def test_login_returns_authenticated_user_to_requested_add_page(self):
+        user_model = get_user_model()
+        user_model.objects.create_user(username='trainer', password='test-password')
+        client = Client()
+
+        response = client.post(
+            '/login/?next=/pokemonAdd/',
+            {
+                'username': 'trainer',
+                'password': 'test-password',
+                'next': '/pokemonAdd/',
+            },
+            HTTP_HOST='localhost',
+        )
+
+        self.assertRedirects(
+            response,
+            '/pokemonAdd/',
+            fetch_redirect_response=False,
         )
 
     def test_page_routes_remain_available_without_database(self):
@@ -66,7 +82,7 @@ class OfflinePageRouteTests(TestCase):
             '/': 200,
             '/pokemon/': 302,
             '/pokemones/': 200,
-            '/pokemonAdd/': 200,
+            '/pokemonAdd/': 302,
             '/pokemonEdit/1/': 200,
             '/pokemonEditado/1/': 200,
             '/pokemonDel/1/': 200,
@@ -117,7 +133,6 @@ class OfflineConnectionStatusTests(SimpleTestCase):
         routes = (
             '/',
             '/pokemones/',
-            '/pokemonAdd/',
             '/pokemonEdit/1/',
             '/pokemonEditado/1/',
             '/pokemonDel/1/',
@@ -242,15 +257,36 @@ class JWTProtectionTests(SimpleTestCase):
 
 
 class OfflineJSONSafetyTests(SimpleTestCase):
-    def test_add_pokemon_button_is_visible_without_database_connection(self):
-        request = RequestFactory().get('/')
+    def test_add_pokemon_button_is_visible_for_anonymous_users(self):
+        request = RequestFactory().get('/pokemones/')
         request.user = AnonymousUser()
         rendered = render_to_string(
             'Pokemon/pokemon.html',
-            {'pokemones': [], 'base_de_datos_disponible': False},
+            {'pokemones': [], 'base_de_datos_disponible': True},
             request=request,
         )
         self.assertIn('Agregar Pokémon', rendered)
+
+    def test_add_pokemon_button_is_visible_for_authenticated_users(self):
+        request = RequestFactory().get('/pokemones/')
+        request.user = get_user_model()(username='trainer')
+        rendered = render_to_string(
+            'Pokemon/pokemon.html',
+            {'pokemones': [], 'base_de_datos_disponible': True},
+            request=request,
+        )
+        self.assertIn('Agregar Pokémon', rendered)
+
+    def test_add_pokemon_route_redirects_anonymous_users_to_login(self):
+        request = RequestFactory().get('/pokemonAdd/')
+        request.user = AnonymousUser()
+        response = crear_pokemon(request)
+
+        self.assertRedirects(
+            response,
+            '/login/?next=/pokemonAdd/',
+            fetch_redirect_response=False,
+        )
 
     def test_edit_page_shows_offline_status_after_database_query_fails(self):
         request = RequestFactory().get('/pokemonEdit/12/')
@@ -281,6 +317,7 @@ class OfflineJSONSafetyTests(SimpleTestCase):
 
     def crear_solicitud_alta(self, base_de_datos_disponible):
         request = RequestFactory().post('/pokemonAdd/', data={})
+        request.user = get_user_model()(username='trainer')
         request._database_available = base_de_datos_disponible
         request.session = {}
         return request

@@ -35,6 +35,9 @@
 
             <form method="post">
                 {% csrf_token %}
+                {% if next_url %}
+                    <input type="hidden" name="next" value="{{ next_url }}">
+                {% endif %}
                 {{ form|crispy }}
                 <div class="d-flex justify-content-end mt-4">
                     <input class="btn btn-secondary me-2 rounded-pill" type="reset" value="Cancelar">

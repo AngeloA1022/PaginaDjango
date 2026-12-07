@@ -8,6 +8,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from rest_framework import status
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -140,6 +141,13 @@ def login_view(request):
                 try:
                     if form.is_valid():
                         auth_login(request, form.get_user())
+                        next_url = request.POST.get('next') or request.GET.get('next')
+                        if next_url and url_has_allowed_host_and_scheme(
+                            next_url,
+                            allowed_hosts={request.get_host()},
+                            require_https=request.is_secure(),
+                        ):
+                            return redirect(next_url)
                         return redirect('inicio')
                 except (DatabaseError, InterfaceError, OperationalError):
                     request._database_available = False
@@ -157,6 +165,7 @@ def login_view(request):
     return render(request, 'registration/login.html', {
         'form': form,
         'error_login': error_login,
+        'next_url': request.POST.get('next') or request.GET.get('next', ''),
         'base_de_datos_disponible': getattr(request, '_database_available', True),
     })
 
@@ -174,6 +183,7 @@ def inicioadmin(request):
     })
 
 
+@login_required(login_url='login')
 def crear_pokemon(request):
     if request.method == 'POST':
         form = PokemonForm(request.POST, request.FILES)
