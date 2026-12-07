@@ -8,7 +8,7 @@
     <title>Pokémon Django</title>
     <link rel="icon" href="{% static 'images/icono.png' %}" type="image/png">
     <link href="{% static 'css/bootstrap.min.css' %}" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=4">
 </head>
 
 <body>
@@ -54,6 +54,13 @@
         </ul>
 </nav>
 
+    {% if not base_de_datos_disponible %}
+    <div class="database-status-alert" role="status" aria-live="polite">
+        <strong>Modo sin conexión</strong>
+        <span>La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.</span>
+    </div>
+    {% endif %}
+
     <div class="container-fluid">
         {% if messages %}
         <div class="container mt-3">
@@ -64,15 +71,6 @@
             {% endfor %}
         </div>
         {% endif %}
-
-        {% block database_status %}
-        {% if not base_de_datos_disponible %}
-        <div class="database-status-alert" role="status" aria-live="polite">
-            <strong>Modo sin conexión</strong>
-            <span>La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.</span>
-        </div>
-        {% endif %}
-        {% endblock %}
         <main>
             {% block content %}{% endblock %}
         </main>

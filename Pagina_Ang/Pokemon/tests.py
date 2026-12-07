@@ -89,6 +89,12 @@ class OfflinePageRouteTests(TestCase):
                     if response.status_code == 200:
                         self.assertContains(response, 'Modo sin conexión')
                         self.assertEqual(
+                            response.content.decode().count(
+                                'class="database-status-alert"'
+                            ),
+                            1,
+                        )
+                        self.assertEqual(
                             response.content.lower().count(b'<!doctype html>'),
                             1,
                         )
@@ -108,7 +114,18 @@ class OfflineConnectionStatusTests(SimpleTestCase):
 
     def test_notice_appears_when_a_database_health_query_fails(self):
         client = Client()
-        routes = ('/pokemonAdd/', '/login/', '/registro/', '/pokemones/')
+        routes = (
+            '/',
+            '/pokemones/',
+            '/pokemonAdd/',
+            '/pokemonEdit/1/',
+            '/pokemonEditado/1/',
+            '/pokemonDel/1/',
+            '/inicioadmin/',
+            '/login/',
+            '/registro/',
+            '/accounts/login/',
+        )
 
         with (
             patch.object(connections['default'], 'ensure_connection'),
@@ -136,6 +153,12 @@ class OfflineConnectionStatusTests(SimpleTestCase):
                             'class="database-status-alert"'
                         ),
                         1,
+                    )
+                    self.assertLess(
+                        response.content.decode().index('</nav>'),
+                        response.content.decode().index(
+                            'class="database-status-alert"'
+                        ),
                     )
 
 

@@ -554,6 +554,14 @@ nav.scrolled {
 .auth-page {
     background: rgba(0, 0, 0, 0.68);
     color: #ffffff;
+    min-height: calc(100vh - 120px);
+}
+
+.auth-page .auth-container {
+    width: 100%;
+    max-width: none;
+    min-height: calc(100vh - 120px);
+    padding: 10px 16px 40px;
 }
 
 .auth-page .card {
@@ -561,6 +569,14 @@ nav.scrolled {
     border: 1px solid var(--primary);
     box-shadow: 0 0 20px rgba(14, 189, 128, 0.6);
     color: #ffffff;
+}
+
+.auth-page .card .auth-logo {
+    display: block;
+    width: 100%;
+    max-width: 350px;
+    height: auto;
+    margin: 0 auto;
 }
 
 .auth-page .card h2,
