@@ -21,7 +21,10 @@ class DatabaseErrorMiddleware:
 
     def __call__(self, request):
         try:
-            connections['default'].ensure_connection()
+            connection = connections['default']
+            connection.ensure_connection()
+            with connection.cursor() as cursor:
+                cursor.execute('SELECT 1')
             request._database_available = True
         except (DatabaseError, OperationalError, InterfaceError):
             request._database_available = False

@@ -87,6 +87,31 @@ class OfflinePageRouteTests(TestCase):
                         )
 
 
+@override_settings(ALLOWED_HOSTS=['localhost'])
+class OfflineConnectionStatusTests(SimpleTestCase):
+    def test_notice_appears_when_a_database_health_query_fails(self):
+        client = Client()
+        routes = ('/pokemonAdd/', '/login/', '/registro/', '/pokemones/')
+
+        with (
+            patch.object(connections['default'], 'ensure_connection'),
+            patch.object(
+                connections['default'],
+                'cursor',
+                side_effect=OperationalError('database unavailable'),
+            ),
+            patch(
+                'Pokemon.views.Pokemon.objects.all',
+                side_effect=OperationalError('database unavailable'),
+            ),
+        ):
+            for path in routes:
+                with self.subTest(path=path):
+                    response = client.get(path, HTTP_HOST='localhost')
+                    self.assertEqual(response.status_code, 200)
+                    self.assertContains(response, 'Modo sin conexión')
+
+
 @override_settings(
     MIDDLEWARE=[
         middleware for middleware in settings.MIDDLEWARE
