@@ -3,10 +3,10 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import AnonymousUser
 from django.db import DatabaseError, InterfaceError, OperationalError, connections
 from django.shortcuts import redirect, render
-from types import SimpleNamespace
 
 from Pagina_Ang.datos_offline import guardar_datos_offline, obtener_catalogo_offline
 from Pokemon.forms import PokemonForm, RegistroUsuarioForm
+from Pokemon.models import Pokemon
 
 
 class DatabaseErrorMiddleware:
@@ -92,7 +92,7 @@ class DatabaseErrorMiddleware:
         if request.path.startswith('/pokemonEdit/') or request.path.startswith('/pokemonEditado/'):
             pokemon_id = int(request.path.rstrip('/').split('/')[-1])
             datos = next((item for item in obtener_catalogo_offline() if item.get('id') == pokemon_id), None)
-            pokemon = SimpleNamespace(**(datos or {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}))
+            pokemon = Pokemon(**(datos or {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}))
             form = PokemonForm(request.POST or None, request.FILES or None, instance=pokemon)
 
             if request.method == 'POST' and form.is_valid():
@@ -115,7 +115,7 @@ class DatabaseErrorMiddleware:
         if request.path.startswith('/pokemonDel/'):
             pokemon_id = int(request.path.rstrip('/').split('/')[-1])
             datos = next((item for item in obtener_catalogo_offline() if item.get('id') == pokemon_id), None)
-            pokemon = SimpleNamespace(**(datos or {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}))
+            pokemon = Pokemon(**(datos or {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}))
 
             if request.method == 'POST':
                 guardar_datos_offline('eliminar', {

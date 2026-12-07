@@ -6,15 +6,55 @@ from unittest.mock import patch
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.auth.hashers import check_password
-from django.db import OperationalError
+from django.db import OperationalError, connections
 from django.template.loader import render_to_string
-from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.test import (
+    Client,
+    RequestFactory,
+    SimpleTestCase,
+    TestCase,
+    override_settings,
+)
 from rest_framework.test import APIClient
 
 from Pagina_Ang import datos_offline
-from Pokemon.views import login_view
+from Pokemon.views import cargar_editar_pokemon, login_view
 from Pagina_Ang.middleware import DatabaseErrorMiddleware
 from Pokemon.views import crear_pokemon, inicio, registro
+
+
+@override_settings(ALLOWED_HOSTS=['localhost'])
+class OfflinePageRouteTests(TestCase):
+    def test_page_routes_remain_available_without_database(self):
+        routes = {
+            '/': 200,
+            '/pokemon/': 302,
+            '/pokemones/': 200,
+            '/pokemonAdd/': 200,
+            '/pokemonEdit/1/': 200,
+            '/pokemonEditado/1/': 200,
+            '/pokemonDel/1/': 200,
+            '/inicioadmin/': 200,
+            '/login/': 200,
+            '/registro/': 200,
+            '/accounts/login/': 200,
+        }
+        client = Client(raise_request_exception=False)
+
+        with patch.object(
+            connections['default'],
+            'ensure_connection',
+            side_effect=OperationalError('database unavailable'),
+        ):
+            for path, expected_status in routes.items():
+                with self.subTest(path=path):
+                    response = client.get(path, HTTP_HOST='localhost')
+                    self.assertEqual(response.status_code, expected_status)
+                    if response.status_code == 200:
+                        self.assertEqual(
+                            response.content.lower().count(b'<!doctype html>'),
+                            1,
+                        )
 
 
 @override_settings(
@@ -106,6 +146,32 @@ class OfflineJSONSafetyTests(SimpleTestCase):
             request=request,
         )
         self.assertIn('Agregar Pokémon', rendered)
+
+    def test_edit_page_renders_from_offline_catalog_without_database(self):
+        request = RequestFactory().get('/pokemonEdit/12/')
+        request.user = AnonymousUser()
+        request._database_available = False
+
+        with (
+            patch(
+                'Pokemon.views.get_object_or_404',
+                side_effect=OperationalError('database unavailable'),
+            ),
+            patch(
+                'Pokemon.views.obtener_catalogo_offline',
+                return_value=[{
+                    'id': 12,
+                    'Nombre': 'Pikachu',
+                    'Tipo': 'Eléctrico',
+                    'Descripcion': 'Catálogo local',
+                    'Imagen': '',
+                }],
+            ),
+        ):
+            response = cargar_editar_pokemon(request, 12)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="Pikachu"')
 
     def crear_solicitud_alta(self, base_de_datos_disponible):
         request = RequestFactory().post('/pokemonAdd/', data={})

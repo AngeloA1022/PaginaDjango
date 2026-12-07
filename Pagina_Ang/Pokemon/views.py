@@ -1,5 +1,4 @@
 import os
-from types import SimpleNamespace
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login as auth_login
@@ -232,7 +231,7 @@ def cargar_editar_pokemon(request, pokemon_id):
         datos = next((item for item in obtener_catalogo_offline() if item.get('id') == pokemon_id), None)
         if datos is None:
             datos = {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}
-        pokemon = SimpleNamespace(**datos)
+        pokemon = Pokemon(**datos)
     form = PokemonForm(instance=pokemon)
     return render(request, 'Pokemon/pokemonEdit.html', {
         'form': form,
@@ -248,7 +247,7 @@ def editar_pokemon(request, pokemon_id):
         datos = next((item for item in obtener_catalogo_offline() if item.get('id') == pokemon_id), None)
         if datos is None:
             datos = {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}
-        pokemon = SimpleNamespace(**datos)
+        pokemon = Pokemon(**datos)
 
     if request.method == 'POST':
         imagen_actual = pokemon.Imagen
@@ -291,7 +290,7 @@ def eliminar_pokemon(request, pokemon_id):
         datos = next((item for item in obtener_catalogo_offline() if item.get('id') == pokemon_id), None)
         if datos is None:
             datos = {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}
-        pokemon = SimpleNamespace(**datos)
+        pokemon = Pokemon(**datos)
 
     if request.method == 'POST':
         try:
