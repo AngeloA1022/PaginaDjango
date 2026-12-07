@@ -9,12 +9,6 @@
             <h1>Panel de Administración</h1>
         </div>
 
-        {% if messages %}
-            {% for message in messages %}
-                <div class="admin-alert admin-alert-{{ message.tags }}">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-
         <div class="admin-actions">
             <a class="btn btn-add-pokemon" href="{% url 'crearPokemon' %}">Agregar Pokémon</a>
             <a class="btn btn-add-pokemon" href="{% url 'pokemones' %}">Ver Pokemones</a>

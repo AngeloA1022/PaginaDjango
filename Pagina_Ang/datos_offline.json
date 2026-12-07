@@ -1,1 +1,23 @@
-[]
+[
+    {
+        "fecha": "2026-12-07T18:33:10",
+        "operacion": "error_base_de_datos",
+        "pokemon_id": null,
+        "datos": {
+            "username": "Marley",
+            "email": "New@gmail.com",
+            "password_hash": "pbkdf2_sha256$870000$ytKNyT7gLbuIWnz6kgsE7W$prO0Put/yHnVlx0/FQXd8/NIkd6MDO+DO6ip18wBfPg="
+        }
+    },
+    {
+        "fecha": "2026-12-07T18:33:46",
+        "operacion": "crear",
+        "pokemon_id": null,
+        "datos": {
+            "Nombre": "Nuevo",
+            "Tipo": "Prueba",
+            "Descripcion": "jbjinj",
+            "Imagen": null
+        }
+    }
+]

@@ -25,6 +25,35 @@ from Pokemon.views import crear_pokemon, inicio, registro
 
 @override_settings(ALLOWED_HOSTS=['localhost'])
 class OfflinePageRouteTests(TestCase):
+    def test_pending_create_notice_is_rendered_once_after_redirect(self):
+        client = Client()
+        with (
+            patch.object(
+                connections['default'],
+                'ensure_connection',
+                side_effect=OperationalError('database unavailable'),
+            ),
+            patch('Pokemon.views.guardar_datos_offline'),
+        ):
+            response = client.post(
+                '/pokemonAdd/',
+                {
+                    'Nombre': 'Eevee',
+                    'Tipo': 'Normal',
+                    'Descripcion': 'Pokemon normal',
+                },
+                follow=True,
+                HTTP_HOST='localhost',
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.content.decode().count(
+                'El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.'
+            ),
+            1,
+        )
+
     def test_page_routes_remain_available_without_database(self):
         routes = {
             '/': 200,
@@ -51,6 +80,7 @@ class OfflinePageRouteTests(TestCase):
                     response = client.get(path, HTTP_HOST='localhost')
                     self.assertEqual(response.status_code, expected_status)
                     if response.status_code == 200:
+                        self.assertContains(response, 'Modo sin conexión')
                         self.assertEqual(
                             response.content.lower().count(b'<!doctype html>'),
                             1,
@@ -119,7 +149,7 @@ class JWTProtectionTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(
             response,
-            'Sin conexión a la base de datos. Los datos ingresados permanecen en el formulario.',
+            'Modo sin conexión',
         )
 
     def test_registration_middleware_error_does_not_add_error_to_unbound_form(self):
@@ -147,10 +177,10 @@ class OfflineJSONSafetyTests(SimpleTestCase):
         )
         self.assertIn('Agregar Pokémon', rendered)
 
-    def test_edit_page_renders_from_offline_catalog_without_database(self):
+    def test_edit_page_shows_offline_status_after_database_query_fails(self):
         request = RequestFactory().get('/pokemonEdit/12/')
         request.user = AnonymousUser()
-        request._database_available = False
+        request._database_available = True
 
         with (
             patch(
@@ -171,6 +201,7 @@ class OfflineJSONSafetyTests(SimpleTestCase):
             response = cargar_editar_pokemon(request, 12)
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Modo sin conexión')
         self.assertContains(response, 'value="Pikachu"')
 
     def crear_solicitud_alta(self, base_de_datos_disponible):
@@ -211,10 +242,7 @@ class OfflineJSONSafetyTests(SimpleTestCase):
             '/?pokemon_guardado=guardado',
             fetch_redirect_response=False,
         )
-        mensaje.assert_called_once_with(
-            request,
-            'La información del Pokémon se guardó correctamente.',
-        )
+        mensaje.assert_not_called()
 
     def test_pokemon_create_offline_shows_pending_message_before_redirecting_home(self):
         class FakePokemon:
@@ -247,10 +275,7 @@ class OfflineJSONSafetyTests(SimpleTestCase):
             fetch_redirect_response=False,
         )
         guardar_offline.assert_called_once()
-        mensaje.assert_called_once_with(
-            request,
-            'El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.',
-        )
+        mensaje.assert_not_called()
 
     def test_home_displays_pending_confirmation_without_database(self):
         request = RequestFactory().get('/?pokemon_guardado=pendiente')

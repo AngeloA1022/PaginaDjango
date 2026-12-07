@@ -58,7 +58,7 @@
         {% if messages %}
         <div class="container mt-3">
             {% for message in messages %}
-            <div class="alert alert-{{ message.tags|default:'info' }} text-center" role="alert">
+            <div class="app-message alert alert-{{ message.tags|default:'info' }} text-center" role="alert" aria-live="polite" aria-atomic="true">
                 {{ message }}
             </div>
             {% endfor %}
@@ -66,10 +66,9 @@
         {% endif %}
 
         {% if base_de_datos_disponible == False %}
-        <div class="container mt-3">
-            <div class="alert alert-warning text-center" role="alert">
-                Sin conexión a la base de datos. Esta página y sus datos locales permanecen disponibles.
-            </div>
+        <div class="database-status-alert" role="status" aria-live="polite">
+            <strong>Modo sin conexión</strong>
+            <span>La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.</span>
         </div>
         {% endif %}
         <main>

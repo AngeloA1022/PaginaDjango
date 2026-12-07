@@ -142,12 +142,14 @@ def login_view(request):
                         auth_login(request, form.get_user())
                         return redirect('inicio')
                 except (DatabaseError, InterfaceError, OperationalError):
+                    request._database_available = False
                     error_login = 'No se pudo consultar la base de datos para iniciar sesión. Tus datos siguen en el formulario; inténtalo nuevamente en unos minutos.'
         else:
             form = AuthenticationForm()
             if getattr(request, '_database_available', True) is False:
                 error_login = 'El inicio de sesión no está disponible temporalmente porque no hay conexión con la base de datos. Inténtalo nuevamente en unos minutos.'
     except (DatabaseError, InterfaceError, OperationalError):
+        request._database_available = False
         datos = request.POST if request.method == 'POST' else None
         form = AuthenticationForm(request, data=datos)
         error_login = 'El servicio de inicio de sesión no está disponible temporalmente. Inténtalo nuevamente en unos minutos.'
@@ -188,29 +190,21 @@ def crear_pokemon(request):
                     'Descripcion': pokemon.Descripcion,
                     'Imagen': pokemon.Imagen,
                 })
-                messages.success(
-                    request,
-                    'El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.',
-                )
                 return redirect(
                     f"{reverse('inicio')}?pokemon_guardado=pendiente"
                 )
 
             try:
                 pokemon.save()
-                messages.success(request, 'La información del Pokémon se guardó correctamente.')
                 return redirect(f"{reverse('inicio')}?pokemon_guardado=guardado")
             except (DatabaseError, InterfaceError, OperationalError):
+                request._database_available = False
                 guardar_datos_offline('crear', {
                     'Nombre': pokemon.Nombre,
                     'Tipo': pokemon.Tipo,
                     'Descripcion': pokemon.Descripcion,
                     'Imagen': pokemon.Imagen,
                 })
-                messages.success(
-                    request,
-                    'El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.',
-                )
                 return redirect(
                     f"{reverse('inicio')}?pokemon_guardado=pendiente"
                 )
@@ -228,6 +222,7 @@ def cargar_editar_pokemon(request, pokemon_id):
     try:
         pokemon = get_object_or_404(Pokemon, id=pokemon_id)
     except (DatabaseError, InterfaceError, OperationalError):
+        request._database_available = False
         datos = next((item for item in obtener_catalogo_offline() if item.get('id') == pokemon_id), None)
         if datos is None:
             datos = {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}
@@ -244,6 +239,7 @@ def editar_pokemon(request, pokemon_id):
     try:
         pokemon = get_object_or_404(Pokemon, id=pokemon_id)
     except (DatabaseError, InterfaceError, OperationalError):
+        request._database_available = False
         datos = next((item for item in obtener_catalogo_offline() if item.get('id') == pokemon_id), None)
         if datos is None:
             datos = {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}
@@ -264,7 +260,8 @@ def editar_pokemon(request, pokemon_id):
                     pokemon_editado.save()
                     return redirect('pokemones')
                 raise OperationalError('Base de datos no disponible')
-            except (DatabaseError, OperationalError):
+            except (DatabaseError, InterfaceError, OperationalError):
+                request._database_available = False
                 guardar_datos_offline('editar', {
                     'Nombre': pokemon_editado.Nombre,
                     'Tipo': pokemon_editado.Tipo,
@@ -287,6 +284,7 @@ def eliminar_pokemon(request, pokemon_id):
     try:
         pokemon = get_object_or_404(Pokemon, id=pokemon_id)
     except (DatabaseError, InterfaceError, OperationalError):
+        request._database_available = False
         datos = next((item for item in obtener_catalogo_offline() if item.get('id') == pokemon_id), None)
         if datos is None:
             datos = {'id': pokemon_id, 'Nombre': '', 'Tipo': '', 'Descripcion': '', 'Imagen': ''}
@@ -298,7 +296,8 @@ def eliminar_pokemon(request, pokemon_id):
                 pokemon.delete()
                 return redirect('pokemones')
             raise OperationalError('Base de datos no disponible')
-        except (DatabaseError, OperationalError):
+        except (DatabaseError, InterfaceError, OperationalError):
+            request._database_available = False
             guardar_datos_offline('eliminar', {
                 'Nombre': getattr(pokemon, 'Nombre', ''),
                 'Tipo': getattr(pokemon, 'Tipo', ''),

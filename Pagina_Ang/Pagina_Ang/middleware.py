@@ -9,6 +9,12 @@ from Pokemon.forms import PokemonForm, RegistroUsuarioForm
 from Pokemon.models import Pokemon
 
 
+def database_status(request):
+    return {
+        'base_de_datos_disponible': getattr(request, '_database_available', True),
+    }
+
+
 class DatabaseErrorMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
@@ -71,10 +77,6 @@ class DatabaseErrorMiddleware:
                     'Descripcion': pokemon.Descripcion,
                     'Imagen': getattr(pokemon, 'Imagen', '') or '',
                 })
-                messages.success(
-                    request,
-                    'El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.',
-                )
                 return redirect('/?pokemon_guardado=pendiente')
             else:
                 messages.warning(request, 'La base de datos no está disponible. Corrige o conserva los datos del formulario.')
