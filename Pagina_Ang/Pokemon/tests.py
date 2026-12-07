@@ -18,6 +18,7 @@ from django.test import (
 from rest_framework.test import APIClient
 
 from Pagina_Ang import datos_offline
+from Pagina_Ang.views import error_db_view
 from Pokemon.views import cargar_editar_pokemon, login_view
 from Pagina_Ang.middleware import DatabaseErrorMiddleware
 from Pokemon.views import crear_pokemon, inicio, registro
@@ -25,6 +26,12 @@ from Pokemon.views import crear_pokemon, inicio, registro
 
 @override_settings(ALLOWED_HOSTS=['localhost'])
 class OfflinePageRouteTests(TestCase):
+    def test_database_error_page_shows_offline_status(self):
+        response = error_db_view(RequestFactory().get('/'))
+
+        self.assertEqual(response.status_code, 503)
+        self.assertContains(response, 'Modo sin conexión', status_code=503)
+
     def test_pending_create_notice_is_rendered_once_after_redirect(self):
         client = Client()
         with (
@@ -89,6 +96,16 @@ class OfflinePageRouteTests(TestCase):
 
 @override_settings(ALLOWED_HOSTS=['localhost'])
 class OfflineConnectionStatusTests(SimpleTestCase):
+    def test_notice_is_hidden_when_database_is_available(self):
+        request = RequestFactory().get('/login/')
+        rendered = render_to_string(
+            'Pokemon/base.html',
+            {'base_de_datos_disponible': True},
+            request=request,
+        )
+
+        self.assertNotIn('Modo sin conexión', rendered)
+
     def test_notice_appears_when_a_database_health_query_fails(self):
         client = Client()
         routes = ('/pokemonAdd/', '/login/', '/registro/', '/pokemones/')
@@ -110,6 +127,16 @@ class OfflineConnectionStatusTests(SimpleTestCase):
                     response = client.get(path, HTTP_HOST='localhost')
                     self.assertEqual(response.status_code, 200)
                     self.assertContains(response, 'Modo sin conexión')
+                    self.assertContains(
+                        response,
+                        'La base de datos no está disponible.',
+                    )
+                    self.assertEqual(
+                        response.content.decode().count(
+                            'class="database-status-alert"'
+                        ),
+                        1,
+                    )
 
 
 @override_settings(

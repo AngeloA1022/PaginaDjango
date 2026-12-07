@@ -1,9 +1,11 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Base de datos no disponible</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <style>
         body {
             margin: 0;
@@ -51,6 +53,12 @@
 </head>
 <body>
     <div class="card">
+        {% if not base_de_datos_disponible %}
+        <div class="database-status-alert" role="status" aria-live="polite">
+            <strong>Modo sin conexión</strong>
+            <span>La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.</span>
+        </div>
+        {% endif %}
         <div class="icon">⚠️</div>
         <h1>Servicio temporalmente no disponible</h1>
         <p>No se pudo conectar con la base de datos.</p>

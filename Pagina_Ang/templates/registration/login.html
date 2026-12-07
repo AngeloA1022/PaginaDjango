@@ -1,9 +1,18 @@
 {% extends "Pokemon/base.html" %}
 
-{% block content %}
 {% load static %}
 {% load crispy_forms_tags %}
 
+{% block database_status %}
+{% if not base_de_datos_disponible %}
+<div class="database-status-alert" role="status" aria-live="polite">
+    <strong>Modo sin conexión</strong>
+    <span>La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.</span>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block content %}
 <div class="auth-page">
     <div class="container d-flex justify-content-center align-items-center min-vh-100 py-5">
         <div class="card shadow-lg p-4" style="width: 100%; max-width: 400px;">

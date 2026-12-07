@@ -1,5 +1,14 @@
 {% extends 'Pokemon/base.html' %}
 
+{% block database_status %}
+{% if not base_de_datos_disponible %}
+<div class="database-status-alert" role="status" aria-live="polite">
+    <strong>Modo sin conexión</strong>
+    <span>La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.</span>
+</div>
+{% endif %}
+{% endblock %}
+
 {% block content %}
 <div class="container pokemon-form">
     <div class="row mt-5">
