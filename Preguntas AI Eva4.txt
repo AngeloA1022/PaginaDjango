@@ -87,3 +87,39 @@ Cuando aparezca este mensaje que se ve algo amigable para el usuario # Attribute
 
 tiene que seguir funcionando aunque salga este error # AttributeError en /registro/
 
+Necesito que compruebes que no hayan fallos en las paginas, necesito que todo funcione aunque no haya conexion a la base de datos
+
+que los mensajes cuando no haya conexion a la base de datos se pueda ver bien en todas partes
+
+este mensaje que aparezca una 1 vez y que sea leible El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.
+El Pokémon quedó guardado como pendiente. Aparecerá en el catálogo cuando se sincronice con la base de datos.
+
+ahora necesito que lo que colocaste database_status.html necesito que eso este en base.html, y que context_processors.py que este en lo que ya existe
+
+que estos tipos de mensaje sean visibles Modo sin conexión La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión, y los demas otros mensaje igual sea visibles
+
+tiene que ser blanco el mensaje Modo sin conexión La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.
+
+se sigue distinguir Modo sin conexión La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.
+
+falta incluir esos mensaje en la pagina de login,registro, pokemon y otras
+
+no, aparecen esos mensaje en la pagina de pokemonadd, login ni registro
+
+no muestra el mensaje que no ahi conexion a la base de datos
+
+escuchame necesito que los mensaje de que de modo sin conexion debe aparecer en todas las paginas, incluyendo login.html y registro.html
+
+o aparece el mensaje tiene que incluir el mensaje, si es necesario agregalo y debe estar en base.html
+
+solo debe aparece cuando no haya conexion
+
+necesito que aparezca el boton de agregar pokemon
+
+no se ve el boton
+
+pero el user debe iniciar sesion
+
+debe aparecer el boton pero que lo dirigiga a iniciar sesion
+
+
