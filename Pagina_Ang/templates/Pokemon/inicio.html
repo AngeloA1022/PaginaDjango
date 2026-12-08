@@ -21,6 +21,20 @@
 </div>
 {% endif %}
 
+{% if registro_estado == 'pendiente' %}
+<div class="container mt-3">
+    <div class="app-message alert alert-info text-center" role="alert" aria-live="polite" aria-atomic="true">
+        Tu registro quedó guardado como pendiente. Se enviará a MariaDB cuando vuelva la conexión.
+    </div>
+</div>
+{% elif registro_estado == 'sin_conexion' %}
+<div class="container mt-3">
+    <div class="app-message alert alert-warning text-center" role="alert" aria-live="polite" aria-atomic="true">
+        Base de datos no disponible. El registro no pudo completarse; puedes volver a intentarlo cuando la base de datos esté disponible.
+    </div>
+</div>
+{% endif %}
+
 {% if pokemon_guardado == 'guardado' %}
 <div class="container mt-3">
     <div class="app-message alert alert-success text-center" role="status" aria-live="polite" aria-atomic="true">
@@ -89,7 +103,7 @@
     <strong data-status-title>Base de datos disponible</strong>
     <span data-status-message>La conexión con la base de datos está activa.</span>
     {% else %}
-    <strong data-status-title>Modo sin conexión</strong>
+    <strong data-status-title>Base de datos no disponible</strong>
     <span data-status-message>La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.</span>
     {% endif %}
 </div>
@@ -103,7 +117,7 @@
         <div id="registroInline" class="formulario" style="display:none;">
             <div style="text-align:right;"><button type="button" class="nav-btn" onclick="cerrarForm('registro')">Cerrar</button></div>
             <h3 style="color:var(--primary); text-align:center;">Registro</h3>
-            <form method="post" action="{% url 'registro' %}">
+            <form id="registro-inline-form" method="post" action="{% url 'registro' %}">
                 {% csrf_token %}
                 {{ registro_form.as_p }}
                 <button type="submit">Registrarse</button>
@@ -204,6 +218,16 @@ function cerrarForm(tipo){
         document.getElementById('loginInline').style.display = 'none';
     }
 }
+
+const registroInlineForm = document.getElementById('registro-inline-form');
+if (registroInlineForm) {
+    registroInlineForm.addEventListener('submit', function (event) {
+        if (!navigator.onLine) {
+            event.preventDefault();
+            window.location.href = "{% url 'inicio' %}?registro=sin_conexion";
+        }
+    });
+}
 </script>
 
 <script src="{% static 'js/validaciones.js' %}"></script>
@@ -213,7 +237,7 @@ function cerrarForm(tipo){
 <script src="{% static 'js/sesion.js' %}"></script>
 <script src="{% static 'js/inicio-carousel.js' %}"></script>
 <script src="{% static 'js/bootstrap.min.js' %}"></script>
-<script src="{% static 'js/database-status.js' %}?v=3" defer></script>
+<script src="{% static 'js/database-status.js' %}?v=5" defer></script>
 
 </body>
 </html>

@@ -57,12 +57,8 @@ class DatabaseErrorMiddleware:
             })
 
         if request.path == '/registro/':
-            form = RegistroUsuarioForm(request.POST or None)
-            return render(request, 'registration/registro.html', {
-                'form': form,
-                'error_registro': 'El registro no está disponible temporalmente por un problema con la base de datos. Inténtalo nuevamente en unos minutos.',
-                'base_de_datos_disponible': False,
-            })
+            messages.error(request, 'Base de datos no disponible. El registro no está disponible temporalmente.')
+            return redirect('/?registro=sin_conexion')
 
         if request.path == '/':
             return render(request, 'Pokemon/inicio.html', {

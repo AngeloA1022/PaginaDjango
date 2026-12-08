@@ -18,7 +18,7 @@
         <strong data-status-title>Base de datos disponible</strong>
         <span data-status-message>La conexión con la base de datos está activa.</span>
         {% else %}
-        <strong data-status-title>Modo sin conexión</strong>
+        <strong data-status-title>Base de datos no disponible</strong>
         <span data-status-message>La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.</span>
         {% endif %}
     </div>
@@ -83,7 +83,7 @@
     </div>
 </footer>
 
-    <script src="{% static 'js/database-status.js' %}?v=3" defer></script>
+    <script src="{% static 'js/database-status.js' %}?v=5" defer></script>
     <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
 </body>
 </html>

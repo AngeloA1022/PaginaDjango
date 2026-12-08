@@ -7,8 +7,8 @@
     const title = status.querySelector('[data-status-title]');
     const message = status.querySelector('[data-status-message]');
     const unavailableMessage = 'La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.';
-    const checkInterval = 3000;
-    const requestTimeout = 5000;
+    const checkInterval = 1000;
+    const requestTimeout = 2000;
 
     async function updateStatus() {
         let available = false;
@@ -36,7 +36,7 @@
             window.clearTimeout(timeoutId);
         }
 
-        title.textContent = available ? 'Base de datos disponible' : 'Modo sin conexión';
+        title.textContent = available ? 'Base de datos disponible' : 'Base de datos no disponible';
         message.textContent = available
             ? 'La conexión con la base de datos está activa.'
             : unavailableMessage;

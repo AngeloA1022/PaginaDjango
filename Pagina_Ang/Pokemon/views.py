@@ -87,6 +87,7 @@ def inicio(request):
         'registro_form': RegistroUsuarioForm(),
         'base_de_datos_disponible': base_de_datos_disponible,
         'pokemon_guardado': request.GET.get('pokemon_guardado'),
+        'registro_estado': request.GET.get('registro'),
     }
     return render(request, 'Pokemon/inicio.html', data)
 
@@ -107,8 +108,10 @@ def registro(request):
                         'password1': request.POST.get('password1', ''),
                     })
                     messages.success(request, 'Tu información fue guardada correctamente en modo pendiente y se conservará hasta que se restablezca la base de datos.')
+                    return redirect('/?registro=pendiente')
                 else:
                     messages.error(request, 'Corrige los errores de la contraseña antes de guardar la información.')
+                    return redirect('/?registro=sin_conexion')
             else:
                 if formulario_valido:
                     user = form.save()
@@ -123,7 +126,7 @@ def registro(request):
                 'password1': request.POST.get('password1', ''),
             })
             messages.success(request, 'Tu información fue guardada correctamente en modo pendiente.')
-            error_registro = 'La base de datos no está disponible temporalmente. Tu solicitud quedó guardada y se procesará cuando se restablezca.'
+            return redirect('inicio')
     else:
         form = RegistroUsuarioForm()
 

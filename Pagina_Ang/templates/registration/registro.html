@@ -23,7 +23,7 @@
                 </div>
             {% endif %}
 
-            <form method="post">
+            <form id="registro-form" method="post">
                 {% csrf_token %}
 
                 <div class="mb-3">
@@ -67,5 +67,14 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.getElementById('registro-form').addEventListener('submit', function (event) {
+        if (!navigator.onLine) {
+            event.preventDefault();
+            window.location.href = "{% url 'inicio' %}?registro=sin_conexion";
+        }
+    });
+</script>
 
 {% endblock %}
