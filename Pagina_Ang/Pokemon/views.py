@@ -6,10 +6,12 @@ from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.files.storage import default_storage
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
 from rest_framework import status
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import IsAdminUser
@@ -18,7 +20,7 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework_simplejwt.tokens import RefreshToken
 from Pokemon.forms import PokemonForm, RegistroUsuarioForm
 from Pokemon.models import Pokemon
-from django.db import DatabaseError, InterfaceError, OperationalError
+from django.db import DatabaseError, InterfaceError, OperationalError, connections
 from Pagina_Ang.datos_offline import (
     guardar_datos_offline,
     sincronizar_datos_offline,
@@ -168,6 +170,20 @@ def login_view(request):
         'next_url': request.POST.get('next') or request.GET.get('next', ''),
         'base_de_datos_disponible': getattr(request, '_database_available', True),
     })
+
+
+@require_GET
+@never_cache
+def estado_base_datos(request):
+    try:
+        with connections['default'].cursor() as cursor:
+            cursor.execute('SELECT 1')
+    except (DatabaseError, InterfaceError, OperationalError):
+        request._database_available = False
+        return JsonResponse({'disponible': False})
+
+    request._database_available = True
+    return JsonResponse({'disponible': True})
 
 
 @require_POST

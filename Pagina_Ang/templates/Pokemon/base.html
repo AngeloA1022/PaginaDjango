@@ -13,13 +13,14 @@
 
 <body>
     {% if not base_de_datos_disponible or mostrar_estado_base_de_datos %}
-    <div class="database-status-alert" role="status" aria-live="polite">
+    <div class="database-status-alert" data-database-status
+         data-status-url="{% url 'estado_base_datos' %}" role="status" aria-live="polite">
         {% if base_de_datos_disponible %}
-        <strong>Base de datos disponible</strong>
-        <span>La conexión con la base de datos está activa.</span>
+        <strong data-status-title>Base de datos disponible</strong>
+        <span data-status-message>La conexión con la base de datos está activa.</span>
         {% else %}
-        <strong>Modo sin conexión</strong>
-        <span>La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.</span>
+        <strong data-status-title>Modo sin conexión</strong>
+        <span data-status-message>La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.</span>
         {% endif %}
     </div>
     {% endif %}
@@ -93,6 +94,9 @@
     </div>
 </footer>
 
+    {% if mostrar_estado_base_de_datos %}
+    <script src="{% static 'js/database-status.js' %}" defer></script>
+    {% endif %}
     <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
 </body>
 </html>

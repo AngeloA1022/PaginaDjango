@@ -22,6 +22,7 @@ urlpatterns = [
     path('accounts/', include('django.contrib.auth.urls')),
     path('registro/', views.registro, name='registro'),
     path('login/', views.login_view, name='login'),
+    path('estado-base-datos/', views.estado_base_datos, name='estado_base_datos'),
     path('logout/', views.cerrar_sesion, name='logout'),
     path('', views.inicio, name='inicio'),
     path('pokemon/', views.pokemon, name='pokemon'),
