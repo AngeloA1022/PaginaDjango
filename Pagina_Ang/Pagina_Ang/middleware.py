@@ -10,8 +10,12 @@ from Pokemon.models import Pokemon
 
 
 def database_status(request):
+    resolver_match = getattr(request, 'resolver_match', None)
     return {
         'base_de_datos_disponible': getattr(request, '_database_available', True),
+        'mostrar_estado_base_de_datos': bool(
+            resolver_match and resolver_match.url_name in {'login', 'registro'}
+        ),
     }
 
 
