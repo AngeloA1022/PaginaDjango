@@ -7,5 +7,16 @@
             "username": "Nuevo",
             "email": "New@gmail.com"
         }
+    },
+    {
+        "fecha": "2026-12-08T17:37:59",
+        "operacion": "crear",
+        "pokemon_id": null,
+        "datos": {
+            "Nombre": "Nuevo",
+            "Tipo": "Nuevo",
+            "Descripcion": "hhuojlkkj jojkl",
+            "Imagen": ""
+        }
     }
 ]

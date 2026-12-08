@@ -3,8 +3,8 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login as auth_login
 from django.contrib.auth import logout
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.views import redirect_to_login
 from django.core.files.storage import default_storage
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -199,8 +199,18 @@ def inicioadmin(request):
     })
 
 
-@login_required(login_url='login')
 def crear_pokemon(request):
+    if not request.user.is_authenticated:
+        if getattr(request, '_database_available', True):
+            try:
+                with connections['default'].cursor() as cursor:
+                    cursor.execute('SELECT 1')
+            except (DatabaseError, InterfaceError, OperationalError):
+                request._database_available = False
+
+        if getattr(request, '_database_available', True):
+            return redirect_to_login(request.get_full_path(), reverse('login'))
+
     if request.method == 'POST':
         form = PokemonForm(request.POST, request.FILES)
         if form.is_valid():

@@ -83,12 +83,16 @@
     </ul>
 </nav>
 
-{% if not base_de_datos_disponible %}
-<div class="database-status-alert" role="status" aria-live="polite">
-    <strong>Modo sin conexión</strong>
-    <span>La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.</span>
+<div class="database-status-alert" data-database-status
+     data-status-url="{% url 'estado_base_datos' %}" role="status" aria-live="polite">
+    {% if base_de_datos_disponible %}
+    <strong data-status-title>Base de datos disponible</strong>
+    <span data-status-message>La conexión con la base de datos está activa.</span>
+    {% else %}
+    <strong data-status-title>Modo sin conexión</strong>
+    <span data-status-message>La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.</span>
+    {% endif %}
 </div>
-{% endif %}
 
 <hr>
 
@@ -209,6 +213,7 @@ function cerrarForm(tipo){
 <script src="{% static 'js/sesion.js' %}"></script>
 <script src="{% static 'js/inicio-carousel.js' %}"></script>
 <script src="{% static 'js/bootstrap.min.js' %}"></script>
+<script src="{% static 'js/database-status.js' %}?v=2" defer></script>
 
 </body>
 </html>

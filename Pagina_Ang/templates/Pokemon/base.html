@@ -12,7 +12,6 @@
 </head>
 
 <body>
-    {% if not base_de_datos_disponible or mostrar_estado_base_de_datos %}
     <div class="database-status-alert" data-database-status
          data-status-url="{% url 'estado_base_datos' %}" role="status" aria-live="polite">
         {% if base_de_datos_disponible %}
@@ -23,7 +22,6 @@
         <span data-status-message>La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.</span>
         {% endif %}
     </div>
-    {% endif %}
 
     <nav>
         <ul>
@@ -34,17 +32,8 @@
             <li><a href="#">Mapas</a></li>
             <li><a href="#">Objetos</a></li>
             <li><a href="#">Contacto</a></li>
-            {% if user.is_authenticated %}
-                <li class="dropdown">
-                    <a class="dropdown-toggle" href="#" role="button"
-                        data-bs-toggle="dropdown" aria-expanded="false">
-                        Pokemones
-                    </a>
-                    <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="{% url 'crearPokemon' %}">Agregar Pokémon
-                        </a></li>
-                    </ul>
-                </li>
+            {% if user.is_authenticated or not base_de_datos_disponible %}
+                <li><a href="{% url 'crearPokemon' %}">Agregar Pokémon</a></li>
             {% endif %}
                 {% if user.is_authenticated %}
                     <li class="nav-link">
@@ -94,9 +83,7 @@
     </div>
 </footer>
 
-    {% if mostrar_estado_base_de_datos %}
-    <script src="{% static 'js/database-status.js' %}" defer></script>
-    {% endif %}
+    <script src="{% static 'js/database-status.js' %}?v=2" defer></script>
     <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
 </body>
 </html>
