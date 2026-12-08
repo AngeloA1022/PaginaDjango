@@ -154,5 +154,16 @@ escuchame el mensaje cuando no esta el servicio de mariadb tambien debe aparecer
 no funciona
 
 ahora no tengo disponible el servicio pero no se actualiza 
- 
+
+cuando le de al boton de registrarme cuando no ahi conexion que me diriga al inicio
+
+recuerda que en inicio te falta actualizar el mensaje
+
+era lo de mariadb
+
+debe decir base de datos no disponible y me referia a que no se actualiza en el inicio cuando no esta disponible mariadb
+
+debe ser menos tiempo que notifique
+
+
 
