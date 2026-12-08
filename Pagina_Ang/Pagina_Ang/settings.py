@@ -57,12 +57,12 @@ CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
 CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 MIDDLEWARE = [
-    'Pagina_Ang.middleware.DatabaseErrorMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'Pagina_Ang.middleware.DatabaseErrorMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -101,6 +101,7 @@ MYSQL_CONFIG = {
     'PORT': '3306',
     'OPTIONS': {
         'init_command': 'SET sql_mode="STRICT_ALL_TABLES"',
+        'connect_timeout': 2,
     },
 }
 

@@ -28,6 +28,7 @@ from Pagina_Ang.datos_offline import (
     obtener_catalogo_offline,
     OfflineJSONError,
 )
+from Pagina_Ang.middleware import verificar_base_de_datos
 
 # Create your views here.
 
@@ -71,6 +72,7 @@ def normalizar_imagenes():
 
 def inicio(request):
     try:
+        verificar_base_de_datos()
         normalizar_imagenes()
         pokemon_list = list(Pokemon.objects.all())
         guardar_catalogo_offline(pokemon_list)
@@ -176,8 +178,7 @@ def login_view(request):
 @never_cache
 def estado_base_datos(request):
     try:
-        with connections['default'].cursor() as cursor:
-            cursor.execute('SELECT 1')
+        verificar_base_de_datos()
     except (DatabaseError, InterfaceError, OperationalError):
         request._database_available = False
         return JsonResponse({'disponible': False})
@@ -386,6 +387,7 @@ def sincronizar_datos(request):
 
 def todos_pokemon(request):
     try:
+        verificar_base_de_datos()
         normalizar_imagenes()
         pokemones = list(Pokemon.objects.all())
         guardar_catalogo_offline(pokemones)

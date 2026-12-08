@@ -7,14 +7,19 @@
     const title = status.querySelector('[data-status-title]');
     const message = status.querySelector('[data-status-message]');
     const unavailableMessage = 'La base de datos no está disponible. Las páginas y el catálogo local siguen accesibles; algunas operaciones quedarán pendientes hasta que vuelva la conexión.';
+    const checkInterval = 3000;
+    const requestTimeout = 5000;
 
     async function updateStatus() {
         let available = false;
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), requestTimeout);
 
         try {
             const response = await fetch(status.dataset.statusUrl, {
                 headers: { Accept: 'application/json' },
                 cache: 'no-store',
+                signal: controller.signal,
             });
             if (!response.ok) {
                 throw new Error(`Estado de base de datos: HTTP ${response.status}`);
@@ -27,6 +32,8 @@
             available = result.disponible;
         } catch (error) {
             console.error('No se pudo comprobar el estado de la base de datos.', error);
+        } finally {
+            window.clearTimeout(timeoutId);
         }
 
         title.textContent = available ? 'Base de datos disponible' : 'Modo sin conexión';
@@ -34,7 +41,7 @@
             ? 'La conexión con la base de datos está activa.'
             : unavailableMessage;
 
-        window.setTimeout(updateStatus, 5000);
+        window.setTimeout(updateStatus, checkInterval);
     }
 
     updateStatus();

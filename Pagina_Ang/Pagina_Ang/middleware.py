@@ -9,6 +9,14 @@ from Pokemon.forms import PokemonForm, RegistroUsuarioForm
 from Pokemon.models import Pokemon
 
 
+def verificar_base_de_datos():
+    connection = connections['default']
+    connection.ensure_connection()
+    connection.check_database_version_supported()
+    with connection.cursor() as cursor:
+        cursor.execute('SELECT 1')
+
+
 def database_status(request):
     resolver_match = getattr(request, 'resolver_match', None)
     return {
@@ -25,10 +33,7 @@ class DatabaseErrorMiddleware:
 
     def __call__(self, request):
         try:
-            connection = connections['default']
-            connection.ensure_connection()
-            with connection.cursor() as cursor:
-                cursor.execute('SELECT 1')
+            verificar_base_de_datos()
             request._database_available = True
         except (DatabaseError, OperationalError, InterfaceError):
             request._database_available = False
