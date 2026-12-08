@@ -122,4 +122,29 @@ pero el user debe iniciar sesion
 
 debe aparecer el boton pero que lo dirigiga a iniciar sesion
 
+necesito que revises los codigo que no hayan informacion repetida, ni duplicada
 
+que esto solucionalo - Duplicación visible: el aviso “Modo sin conexión” está dos veces en base.html —líneas 7–8 y 67–68—, por lo que puede mostrarse duplicado.
+
+la idea es que este al inicio el mensaje
+
+no le coloques nada solomente que aparezca el mensaje en todas las paginas cuando no este disponible, porque en la pagina de login y registro no aparece el mensaje cuando no ahi conexion
+
+necesito que compruebes que aparezca el mensaje de base de datos no disponible, ya que no funciona bien
+
+En el caso de login y registro necesito un mensaje que dija siempre el estado de la base de datos, osea que aparezca un mensaje cuando este disponible y otro cuando no este disponible
+
+no se actualiza cuando se cae, sigue diciendo disponible,
+
+ahora necesito que cuando no este disponible la base de datos, el boton de agregar pokemon funcione sin necesidad de iniciar sesion
+
+no funciona
+
+este mensaje no se actualiza cuando se cae la base de datos
+
+ahora no necesito ese <li class="dropdown">
+<a class="dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+Pokemones
+</a>
+
+era solo sacar el pokemones
