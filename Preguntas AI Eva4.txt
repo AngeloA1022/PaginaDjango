@@ -148,3 +148,11 @@ Pokemones
 </a>
 
 era solo sacar el pokemones
+
+escuchame el mensaje cuando no esta el servicio de mariadb tambien debe aparecer el mensaje modo sin conexion
+
+no funciona
+
+ahora no tengo disponible el servicio pero no se actualiza 
+ 
+
